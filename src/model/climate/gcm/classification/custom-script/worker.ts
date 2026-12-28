@@ -13,7 +13,7 @@ const PYODIDE_BASE_URL = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/"
 
 interface PyodideRuntime {
 	globals: {
-		set(name: string, value: string): void
+		set(name: string, value: unknown): void
 	}
 	runPythonAsync(source: string): Promise<unknown>
 }
@@ -136,7 +136,7 @@ function validateLegend(value: unknown): GcmCustomClimateLegendEntry[] {
 		if (
 			!Number.isInteger(candidate.id) ||
 			(candidate.id as number) < 0 ||
-			(candidate.id as number) > 255 ||
+			(candidate.id as number) > 4_294_967_295 ||
 			typeof candidate.code !== "string" ||
 			candidate.code.length === 0 ||
 			typeof candidate.name !== "string" ||
@@ -178,7 +178,7 @@ function validateResult(
 		(!ArrayBuffer.isView(rawClasses) || rawClasses instanceof DataView)
 	)
 		throw new Error(
-			"Climate script classes must be an array of IDs from 0 to 255",
+			"Climate script classes must be an array of unsigned 32-bit IDs",
 		)
 	const classValues = Array.from(rawClasses as ArrayLike<number>)
 	if (classValues.length !== width * height)
@@ -187,11 +187,12 @@ function validateResult(
 		)
 	if (
 		classValues.some(
-			(classId) => !Number.isInteger(classId) || classId < 0 || classId > 255,
+			(classId) =>
+				!Number.isInteger(classId) || classId < 0 || classId > 4_294_967_295,
 		)
 	)
-		throw new Error("Climate script class IDs must be integers from 0 to 255")
-	const classes = Uint8Array.from(classValues)
+		throw new Error("Climate script class IDs must be unsigned 32-bit integers")
+	const classes = Uint32Array.from(classValues)
 	const legend = validateLegend(result.legend)
 	const knownIds = new Set(legend.map(({ id }) => id))
 	if (classes.some((classId) => !knownIds.has(classId)))
@@ -202,17 +203,23 @@ function validateResult(
 async function executeJavaScript(
 	source: string,
 	climate: GcmCustomClimateInput,
+	reportProgress: (percentage: number) => void,
 ): Promise<unknown> {
 	const execute = new Function(
 		"input",
+		"reportProgress",
 		`"use strict"; return (async () => { ${source}\n })()`,
-	) as (input: GcmCustomClimateInput) => Promise<unknown>
-	return execute(climate)
+	) as (
+		input: GcmCustomClimateInput,
+		reportProgress: (percentage: number) => void,
+	) => Promise<unknown>
+	return execute(climate, reportProgress)
 }
 
 async function executePython(
 	source: string,
 	climate: GcmCustomClimateInput,
+	reportProgress: (percentage: number) => void,
 ): Promise<unknown> {
 	const moduleUrl = `${PYODIDE_BASE_URL}pyodide.mjs`
 	const pyodideModule = (await import(
@@ -238,9 +245,12 @@ async function executePython(
 		maxOceanIce: Array.from(climate.maxOceanIce),
 	}
 	pyodide.globals.set("_climate_input_json", JSON.stringify(pythonInput))
+	pyodide.globals.set("_report_custom_climate_progress", reportProgress)
 	const output = await pyodide.runPythonAsync(
 		`${source}
 import json
+def report_progress(percentage):
+    _report_custom_climate_progress(percentage)
 json.dumps(classify(json.loads(_climate_input_json)))`,
 	)
 	return JSON.parse(String(output))
@@ -249,14 +259,28 @@ json.dumps(classify(json.loads(_climate_input_json)))`,
 async function run({
 	request,
 	resultPort,
+	progressPort,
 }: GcmCustomClimateMessage): Promise<void> {
 	try {
+		progressPort.postMessage(1)
 		const climate = input(request)
+		progressPort.postMessage(5)
+		const reportProgress = (percentage: number) => {
+			if (!Number.isFinite(percentage)) return
+			const bounded = Math.min(100, Math.max(0, percentage))
+			progressPort.postMessage(5 + (bounded * 95) / 100)
+		}
 		const result =
 			request.script.language === "python"
-				? await executePython(request.script.source, climate)
-				: await executeJavaScript(request.script.source, climate)
-		resultPort.postMessage(validateResult(result, climate))
+				? await executePython(request.script.source, climate, reportProgress)
+				: await executeJavaScript(
+						request.script.source,
+						climate,
+						reportProgress,
+					)
+		const validated = validateResult(result, climate)
+		progressPort.postMessage(100)
+		resultPort.postMessage(validated)
 	} catch (error) {
 		resultPort.postMessage({
 			error: error instanceof Error ? error.message : String(error),

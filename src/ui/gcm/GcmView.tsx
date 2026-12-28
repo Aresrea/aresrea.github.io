@@ -580,7 +580,7 @@ export function GcmView() {
 						/>
 						<p className={uiTokens.field.note}>
 							{I18N.t(
-								"Input has isOcean[cell], temperatureMonthly[month][cell], minT[month][cell], maxT[month][cell] in °C, precipitationMonthly[month][cell] in mm/month, srad[month][cell] in W/m², and minOceanIce[cell]/maxOceanIce[cell] in percent. Monthly data are interpolated first. Return { classes, legend }; classes has one ID from 0 to 255 per cell, and legend entries have { id, code, name, color: [r, g, b] } with color channels from 0 to 1. JavaScript files contain an async function body using input; Python files define classify(input). Scripts run in a browser worker and can make network requests. Only use scripts you trust.",
+								"Input has isOcean[cell], temperatureMonthly[month][cell], minT[month][cell], maxT[month][cell] in °C, precipitationMonthly[month][cell] in mm/month, srad[month][cell] in W/m², and minOceanIce[cell]/maxOceanIce[cell] in percent. Monthly data are interpolated first. Return { classes, legend }; classes has one ID from 0 to 4,294,967,295 per cell, and legend entries have { id, code, name, color: [r, g, b] } with color channels from 0 to 1. JavaScript receives reportProgress(percent); Python can call report_progress(percent). Scripts run in a browser worker and can make network requests. Only use scripts you trust.",
 							)}
 						</p>
 						{!downscaled && (
@@ -608,9 +608,24 @@ export function GcmView() {
 					</div>
 				)}
 				<div className="relative min-h-0 flex-1">
+					{view === "customClimate" && customClimate.pending && (
+						<div className="space-y-1">
+							<p role="status" className={uiTokens.field.note}>
+								{I18N.t("Generating custom climate map: {percent}%", {
+									percent: Math.floor(customClimate.progress),
+								})}
+							</p>
+							<progress
+								className="w-full"
+								max={100}
+								value={customClimate.progress}
+								aria-label={I18N.t("Custom climate script progress")}
+							/>
+						</div>
+					)}
 					{climateView &&
 						(view === "customClimate"
-							? customClimate.pending || customClimate.error
+							? customClimate.error
 							: climateMap.pending || climateMap.error) && (
 							<p role="status" className={uiTokens.field.note}>
 								{(view === "customClimate"

@@ -65,25 +65,31 @@ Pushes to `main` deploy automatically through the [GitHub Pages workflow](.githu
 
 On the GCM page, select **Climate → Custom script**, choose **Downscaled** detail, and upload a `.js` or `.py` file. Scripts run locally in a browser worker; Python uses Pyodide, loaded when needed. A script is run again when the monthly climate data or downscaled grid changes. Only use scripts you trust: JavaScript can make network requests.
 
-The script receives an `input` object containing `width`, `height`, `isOcean`, `temperatureMonthly`, `precipitationMonthly`, `minT`, `maxT`, `srad`, `minOceanIce`, and `maxOceanIce`. The monthly arrays are indexed `[month][cell]` and contain 12 final interpolated months. Temperatures (`temperatureMonthly`, `minT`, `maxT`) are °C; `precipitationMonthly` is mm/month; `srad` is W/m². `minT` and `maxT` are the downscaled model monthly minimum/maximum surface temperatures, corrected to the downscaled air-temperature elevation adjustment. `srad` is the model's net downward surface shortwave flux (RSS minus upward-reflected SSRU, already netted in the model's surface-shortwave field). `isOcean` is 1 for ocean cells and 0 for land. `minOceanIce` and `maxOceanIce` are each ocean cell's minimum and maximum downscaled sea-ice cover across the 12 climatology months, in percent; both are 0 on land, so check `isOcean` before using them. No raw model fields are passed to the script. Return `{ classes, legend }`, where `classes` contains one integer ID from 0 to 255 per grid cell and `legend` defines every ID used:
+The script receives an `input` object containing `width`, `height`, `isOcean`, `temperatureMonthly`, `precipitationMonthly`, `minT`, `maxT`, `srad`, `minOceanIce`, and `maxOceanIce`. The monthly arrays are indexed `[month][cell]` and contain 12 final interpolated months. Temperatures (`temperatureMonthly`, `minT`, `maxT`) are °C; `precipitationMonthly` is mm/month; `srad` is W/m². `minT` and `maxT` are the downscaled model monthly minimum/maximum surface temperatures, corrected to the downscaled air-temperature elevation adjustment. `srad` is the model's net downward surface shortwave flux (RSS minus upward-reflected SSRU, already netted in the model's surface-shortwave field). `isOcean` is 1 for ocean cells and 0 for land. `minOceanIce` and `maxOceanIce` are each ocean cell's minimum and maximum downscaled sea-ice cover across the 12 climatology months, in percent; both are 0 on land, so check `isOcean` before using them. No raw model fields are passed to the script. Return `{ classes, legend }`, where `classes` contains one unsigned 32-bit integer ID from 0 to 4,294,967,295 per grid cell and `legend` defines every ID used:
 
 ```js
-const classes = new Uint8Array(input.width * input.height);
+const classes = new Uint32Array(input.width * input.height);
 const legend = [
   { id: 0, code: "cold", name: "Cold", color: [0.2, 0.5, 0.9] },
   { id: 1, code: "warm", name: "Warm", color: [0.9, 0.4, 0.2] },
 ];
+let reportedProgress = 0;
 
 for (let cell = 0; cell < classes.length; cell++) {
   const annualTemperature =
     input.temperatureMonthly.reduce((sum, month) => sum + month[cell], 0) / 12;
   classes[cell] = annualTemperature < 10 ? 0 : 1;
+  const percent = Math.floor(((cell + 1) / classes.length) * 100);
+  if (percent > reportedProgress) {
+    reportProgress(percent);
+    reportedProgress = percent;
+  }
 }
 
 return { classes, legend };
 ```
 
-JavaScript files contain the body of an async function, so finish by returning the result. Python files should define `classify(input)` and return the same structure; for example, use `return {"classes": [0] * (input["width"] * input["height"]), "legend": [{"id": 0, "code": "all", "name": "All cells", "color": [0.4, 0.6, 0.8]}]}`. Colors are RGB triples with channels between 0 and 1.
+JavaScript files contain the body of an async function and receive `reportProgress(percent)` as a second argument. Python files should define `classify(input)` and can call `report_progress(percent)` inside it; progress is a percentage from 0 to 100. Reporting is optional, but the percentage indicator only advances during script execution when the script reports progress. There is no script time limit; a running script can be cancelled by switching away from the custom map or changing its input. Python files return the same structure; for example, use `return {"classes": [0] * (input["width"] * input["height"]), "legend": [{"id": 0, "code": "all", "name": "All cells", "color": [0.4, 0.6, 0.8]}]}`. Colors are RGB triples with channels between 0 and 1.
 
 ## Development
 

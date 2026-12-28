@@ -159,7 +159,7 @@ export type GcmMapLayer =
 			kind: "custom-climate"
 			width: number
 			height: number
-			classes: Uint8Array
+			classes: Uint32Array
 			legend: ReadonlyArray<GcmCustomClimateLegendEntry>
 			orientation: GcmTerrainOrientation
 	  }
@@ -246,6 +246,7 @@ export interface GcmCustomClimateMapState {
 	result: GcmCustomClimateResult | null
 	pending: boolean
 	error: string | null
+	progress: number
 }
 
 export interface GcmLiveStore {
@@ -513,6 +514,6 @@ export interface GcmClimateLegendProps {
 }
 
 export interface GcmCustomClimateLegendProps {
-	classes: Uint8Array | null
+	classes: Uint32Array | null
 	legend: ReadonlyArray<GcmCustomClimateLegendEntry>
 }

@@ -38,6 +38,12 @@ export interface GcmCustomClimateInput {
 	maxOceanIce: Float32Array
 }
 
+export interface GcmCustomClimateScriptRun {
+	request: GcmCustomClimateRequest
+	signal: AbortSignal
+	onProgress: (percentage: number) => void
+}
+
 export interface GcmCustomClimateExtremeRequest {
 	downscale: GcmDownscaleGrid
 	snapshot: GcmSnapshot
@@ -49,11 +55,12 @@ export interface GcmCustomClimateExtremeRequest {
 export interface GcmCustomClimateResult {
 	width: number
 	height: number
-	classes: Uint8Array
+	classes: Uint32Array
 	legend: ReadonlyArray<GcmCustomClimateLegendEntry>
 }
 
 export interface GcmCustomClimateMessage {
 	request: GcmCustomClimateRequest
 	resultPort: MessagePort
+	progressPort: MessagePort
 }

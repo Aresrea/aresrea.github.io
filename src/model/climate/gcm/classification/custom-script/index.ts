@@ -1,18 +1,14 @@
 import type {
 	GcmCustomClimateMessage,
-	GcmCustomClimateRequest,
 	GcmCustomClimateResult,
+	GcmCustomClimateScriptRun,
 } from "@/model/climate/gcm/classification/custom-script/types"
-
-const SCRIPT_TIMEOUT_MS = 60_000
 
 function run({
 	request,
 	signal,
-}: {
-	request: GcmCustomClimateRequest
-	signal: AbortSignal
-}): Promise<GcmCustomClimateResult> {
+	onProgress,
+}: GcmCustomClimateScriptRun): Promise<GcmCustomClimateResult> {
 	return new Promise((resolve, reject) => {
 		if (signal.aborted) {
 			reject(new DOMException("Climate script cancelled", "AbortError"))
@@ -22,10 +18,10 @@ function run({
 			type: "module",
 		})
 		const channel = new MessageChannel()
-		let timeout: ReturnType<typeof setTimeout>
+		const progressChannel = new MessageChannel()
 		const dispose = () => {
-			clearTimeout(timeout)
 			channel.port1.close()
+			progressChannel.port1.close()
 			worker.terminate()
 			signal.removeEventListener("abort", abort)
 		}
@@ -34,10 +30,6 @@ function run({
 			reject(new DOMException("Climate script cancelled", "AbortError"))
 		}
 		signal.addEventListener("abort", abort, { once: true })
-		timeout = setTimeout(() => {
-			dispose()
-			reject(new Error("Climate script exceeded the 60 second time limit"))
-		}, SCRIPT_TIMEOUT_MS)
 		worker.onerror = (event) => {
 			dispose()
 			reject(new Error(event.message || "Climate script failed"))
@@ -53,13 +45,16 @@ function run({
 			dispose()
 			reject(new Error("Unable to read climate script result"))
 		}
+		progressChannel.port1.onmessage = ({ data }: MessageEvent<number>) =>
+			onProgress(data)
 		try {
 			worker.postMessage(
 				{
 					request,
 					resultPort: channel.port2,
+					progressPort: progressChannel.port2,
 				} satisfies GcmCustomClimateMessage,
-				[channel.port2],
+				[channel.port2, progressChannel.port2],
 			)
 		} catch (error) {
 			dispose()
