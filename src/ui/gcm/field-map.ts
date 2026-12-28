@@ -455,13 +455,22 @@ export const GCM_FIELD_MAP = {
 					height: layer.height,
 					color: (index) => GCM_DISPLAY.color({ mode, value: values[index] }),
 				})
-			} else {
+			} else if (layer.kind === "downscaled-classes") {
 				const { classes } = layer
 				const definition = GCM_CLASSIFICATION.definition(layer.scheme)
 				paintRaster({
 					width: layer.width,
 					height: layer.height,
 					color: (index) => definition.color(classes[index]),
+				})
+			} else {
+				const legend = new Map(
+					layer.legend.map((entry) => [entry.id, entry.color]),
+				)
+				paintRaster({
+					width: layer.width,
+					height: layer.height,
+					color: (index) => legend.get(layer.classes[index]) ?? [0, 0, 0],
 				})
 			}
 			cachedLayer = layer
@@ -477,7 +486,9 @@ export const GCM_FIELD_MAP = {
 				paintOrientedRaster({
 					orientation: layer.orientation,
 					nearest:
-						layer.kind === "classes" || layer.kind === "downscaled-classes",
+						layer.kind === "classes" ||
+						layer.kind === "downscaled-classes" ||
+						layer.kind === "custom-climate",
 				})
 				orientedLayer = layer
 			}

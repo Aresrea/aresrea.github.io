@@ -25,10 +25,17 @@ function rows({ point, layer, unitSystem }: GcmHoverRequest): GcmHoverRow[] {
 						label: GCM_DISPLAY.label(layer.mode),
 						value: GCM_DISPLAY.format({ mode: layer.mode, value, unitSystem }),
 					}
-				: {
-						label: GCM_CLASSIFICATION.definition(layer.scheme).label,
-						value: GCM_CLASSIFICATION.definition(layer.scheme).name(value),
-					}
+				: layer.kind === "custom-climate"
+					? {
+							label: I18N.t("Custom script"),
+							value:
+								layer.legend.find(({ id }) => id === value)?.name ??
+								I18N.t("Unknown class"),
+						}
+					: {
+							label: GCM_CLASSIFICATION.definition(layer.scheme).label,
+							value: GCM_CLASSIFICATION.definition(layer.scheme).name(value),
+						}
 	return [
 		{
 			label: I18N.t("Lat"),

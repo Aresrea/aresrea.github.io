@@ -82,7 +82,8 @@ function value({ layer, point }: GcmFieldSampleRequest): number {
 	})
 	if (
 		layer.kind === "downscaled-field" ||
-		layer.kind === "downscaled-classes"
+		layer.kind === "downscaled-classes" ||
+		layer.kind === "custom-climate"
 	) {
 		const longitude = (((model.longitude + 180) % 360) + 360) % 360
 		const column = Math.min(

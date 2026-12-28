@@ -1,0 +1,38 @@
+import type { GcmMonthlyMean } from "@/model/climate/gcm/averages/types"
+import type { GcmDownscaleGrid } from "@/model/climate/gcm/downscale/types"
+import type { GcmConfig } from "@/model/climate/gcm/types"
+import type { RgbColor } from "@/model/shared/color/color-palettes/types"
+
+export type GcmCustomClimateLanguage = "javascript" | "python"
+
+export interface GcmCustomClimateScript {
+	name: string
+	source: string
+	language: GcmCustomClimateLanguage
+}
+
+export interface GcmCustomClimateLegendEntry {
+	id: number
+	code: string
+	name: string
+	color: RgbColor
+}
+
+export interface GcmCustomClimateRequest {
+	config: GcmConfig
+	months: ReadonlyArray<GcmMonthlyMean>
+	downscale: GcmDownscaleGrid
+	script: GcmCustomClimateScript
+}
+
+export interface GcmCustomClimateResult {
+	width: number
+	height: number
+	classes: Uint8Array
+	legend: ReadonlyArray<GcmCustomClimateLegendEntry>
+}
+
+export interface GcmCustomClimateMessage {
+	request: GcmCustomClimateRequest
+	resultPort: MessagePort
+}

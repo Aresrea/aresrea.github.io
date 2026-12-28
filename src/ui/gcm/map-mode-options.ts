@@ -128,6 +128,7 @@ const GROUPS: ReadonlyArray<GcmModeGroup> = [
 		children: [
 			{ value: "koppen", label: "Köppen" },
 			{ value: "pasta", label: "Pasta" },
+			{ value: "customClimate", label: "Custom script" },
 		],
 	},
 ]

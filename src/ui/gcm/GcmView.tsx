@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react"
 import { GCM } from "@/model/climate/gcm"
 import { GCM_AVERAGES } from "@/model/climate/gcm/averages"
 import { GCM_CLASSIFICATION } from "@/model/climate/gcm/classification"
+import type { GcmCustomClimateScript } from "@/model/climate/gcm/classification/custom-script/types"
 import { GCM_DOWNSCALE } from "@/model/climate/gcm/downscale"
 import { GCM_FIELDS } from "@/model/climate/gcm/fields"
 import type { GcmLevel, GcmMapMode } from "@/model/climate/gcm/fields/types"
@@ -12,6 +13,7 @@ import { PanelHeader } from "@/ui/components/composites/PanelHeader"
 import { cx } from "@/ui/components/lib"
 import { Button } from "@/ui/components/primitives/Button"
 import { ContinuousLegend } from "@/ui/components/primitives/charts/ContinuousLegend"
+import { FilePicker } from "@/ui/components/primitives/FilePicker"
 import { IconButton } from "@/ui/components/primitives/IconButton"
 import { DetailsIcon } from "@/ui/components/primitives/icons/DetailsIcon"
 import { LabeledValueRow } from "@/ui/components/primitives/LabeledValueRow"
@@ -24,6 +26,7 @@ import { GCM_BALANCE_VIEW } from "@/ui/gcm/balance-view"
 import { GCM_DISPLAY } from "@/ui/gcm/field-display"
 import { GcmClimateLegend } from "@/ui/gcm/GcmClimateLegend"
 import { GcmConfigPanel } from "@/ui/gcm/GcmConfigPanel"
+import { GcmCustomClimateLegend } from "@/ui/gcm/GcmCustomClimateLegend"
 import { GcmHoverReadout } from "@/ui/gcm/GcmHoverReadout"
 import { GcmMap } from "@/ui/gcm/GcmMap"
 import { GcmSaveDialog } from "@/ui/gcm/GcmSaveDialog"
@@ -40,6 +43,7 @@ import type {
 	GcmViewMode,
 } from "@/ui/gcm/types"
 import { useGcmClimate } from "@/ui/gcm/useGcmClimate"
+import { useGcmCustomClimate } from "@/ui/gcm/useGcmCustomClimate"
 import { useGcmRun } from "@/ui/gcm/useGcmRun"
 import { GCM_ZONE_CIRCLES } from "@/ui/gcm/zone-circles"
 import { rgbToCss, type UnitSystem } from "@/ui/genesis/shared/ui-format"
@@ -70,6 +74,7 @@ const PERIOD_OPTIONS = [
 	{ value: "month", label: "Monthly" },
 	{ value: "year", label: "Annual" },
 ] as const
+const CLIMATE_SCRIPT_MAX_BYTES = 1024 * 1024
 
 const FAILED_PREFIX = "Climate analysis failed: "
 
@@ -91,6 +96,7 @@ export function GcmView() {
 			requestedView !== "elevation" &&
 			requestedView !== "koppen" &&
 			requestedView !== "pasta" &&
+			requestedView !== "customClimate" &&
 			!GCM_FIELDS.gpuSupports(requestedView))
 			? "surfaceTemperature"
 			: requestedView
@@ -116,6 +122,12 @@ export function GcmView() {
 	const [showStarPoints, setShowStarPoints] = useState(false)
 	const [showZoneCircles, setShowZoneCircles] = useState(false)
 	const [hover, setHover] = useState<GcmHoverPoint | null>(null)
+	const [customScript, setCustomScript] =
+		useState<GcmCustomClimateScript | null>(null)
+	const [customScriptError, setCustomScriptError] = useState<string | null>(
+		null,
+	)
+	const customScriptReadVersion = useRef(0)
 	const [sidebarOpen, setSidebarOpen] = useState(true)
 	const atmosphere = GCM_FIELDS.layer(view)
 	const groupView = atmosphere
@@ -128,9 +140,14 @@ export function GcmView() {
 			group.children.some((child) => child.value === groupView),
 	)
 	const terrainView = view === "elevation"
-	const climateView = view === "koppen" || view === "pasta"
+	const climateView =
+		view === "koppen" || view === "pasta" || view === "customClimate"
 	const scheme = view === "pasta" ? "pasta" : "koppen"
 	const climateDefinition = GCM_CLASSIFICATION.definition(scheme)
+	const climateTitle =
+		view === "customClimate"
+			? (customScript?.name ?? I18N.t("Custom script"))
+			: climateDefinition.label
 	const mode: GcmMapMode =
 		climateView || terrainView ? "surfaceTemperature" : view
 	const definition = GCM_FIELDS.definition(mode)
@@ -206,10 +223,18 @@ export function GcmView() {
 	const climateMap = useGcmClimate({
 		config: gcm.config,
 		scheme,
-		downscale: downscaled && climateView ? downscaled : null,
+		downscale:
+			downscaled && climateView && view !== "customClimate" ? downscaled : null,
 		months: averages.climateMonths,
 	})
 	const downscaledClimate = climateMap.classes
+	const customClimate = useGcmCustomClimate({
+		enabled: climateView && view === "customClimate",
+		config: gcm.config,
+		months: averages.climateMonths,
+		downscale: downscaled || null,
+		script: customScript,
+	})
 	const layer = useMemo<GcmMapLayer | null>(() => {
 		if (terrainView)
 			return gcm.displayTerrain
@@ -221,6 +246,15 @@ export function GcmView() {
 				: null
 		if (!snapshot) return null
 		if (climateView) {
+			if (view === "customClimate") {
+				return customClimate.result
+					? {
+							kind: "custom-climate",
+							...customClimate.result,
+							orientation,
+						}
+					: null
+			}
 			if (downscaled && downscaledClimate) {
 				return {
 					kind: "downscaled-classes",
@@ -258,6 +292,8 @@ export function GcmView() {
 		climate,
 		downscaled,
 		downscaledClimate,
+		customClimate.result,
+		view,
 		terrainSummary?.maxM,
 		orientation,
 	])
@@ -359,17 +395,19 @@ export function GcmView() {
 									? I18N.t(
 											"{label} · {years}-year monthly climatology (building to 10 years)",
 											{
-												label: climateDefinition.label,
+												label: climateTitle,
 												years: averages.climateYears,
 											},
 										)
 									: I18N.t("{label} · {years}-year monthly climatology", {
-											label: climateDefinition.label,
+											label: climateTitle,
 											years: averages.climateYears,
 										})
-								: terrainView
-									? I18N.t("Terrain elevation")
-									: selection.label}
+								: view === "customClimate"
+									? climateTitle
+									: terrainView
+										? I18N.t("Terrain elevation")
+										: selection.label}
 						</div>
 						<GcmHoverReadout
 							point={hover}
@@ -390,7 +428,11 @@ export function GcmView() {
 							<Button
 								key={group.defaultView}
 								selected={group === modeGroup}
-								disabled={group.defaultView === "koppen" && !averages.koppen}
+								disabled={
+									group.defaultView === "koppen" &&
+									!averages.koppen &&
+									averages.climateMonths.length < 12
+								}
 								title={
 									group.defaultView === "koppen"
 										? averages.koppen
@@ -398,7 +440,11 @@ export function GcmView() {
 													"Climate classes averaged over {years} complete years (up to 10)",
 													{ years: averages.climateYears },
 												)
-											: I18N.t("Available after the first complete model year")
+											: averages.climateMonths.length >= 12
+												? I18N.t("Select a climate class or custom script")
+												: I18N.t(
+														"Available after the first complete model year",
+													)
 										: group.label
 								}
 								onClick={() => setView(group.defaultView)}
@@ -440,6 +486,7 @@ export function GcmView() {
 										child.value === "elevation" ||
 										child.value === "koppen" ||
 										child.value === "pasta" ||
+										child.value === "customClimate" ||
 										GCM_FIELDS.gpuSupports(child.value),
 								)}
 								value={groupView}
@@ -487,12 +534,90 @@ export function GcmView() {
 						</div>
 					)}
 				</div>
-				<div className="relative min-h-0 flex-1">
-					{climateView && (climateMap.pending || climateMap.error) && (
-						<p role="status" className={uiTokens.field.note}>
-							{climateMap.error ?? I18N.t("Updating climate map…")}
+				{view === "customClimate" && (
+					<div className="space-y-1">
+						<FilePicker
+							label={I18N.t("Climate map script")}
+							action={I18N.t("Upload climate map script")}
+							accept=".js,.py"
+							emptyLabel={I18N.t("No script selected")}
+							fileName={customScript?.name ?? null}
+							disabled={false}
+							onSelect={(file) => {
+								const version = ++customScriptReadVersion.current
+								setCustomScriptError(null)
+								setCustomScript(null)
+								const extension = file.name.toLowerCase().split(".").pop()
+								if (file.size > CLIMATE_SCRIPT_MAX_BYTES) {
+									setCustomScriptError(
+										I18N.t("Climate scripts must be smaller than 1 MiB"),
+									)
+									return
+								}
+								if (extension !== "js" && extension !== "py") {
+									setCustomScriptError(
+										I18N.t("Choose a JavaScript or Python script"),
+									)
+									return
+								}
+								void file.text().then(
+									(source) => {
+										if (version === customScriptReadVersion.current)
+											setCustomScript({
+												name: file.name,
+												source,
+												language: extension === "py" ? "python" : "javascript",
+											})
+									},
+									(error: unknown) => {
+										if (version === customScriptReadVersion.current)
+											setCustomScriptError(
+												error instanceof Error ? error.message : String(error),
+											)
+									},
+								)
+							}}
+						/>
+						<p className={uiTokens.field.note}>
+							{I18N.t(
+								"Input has width, height, temperatureMonthly[month][cell] in °C, and precipitationMonthly[month][cell] in mm/month; each has 12 final interpolated months. Return { classes, legend }; classes has one ID from 0 to 255 per cell, and legend entries have { id, code, name, color: [r, g, b] } with color channels from 0 to 1. JavaScript files contain an async function body using input; Python files define classify(input). Scripts run in a browser worker and can make network requests. Only use scripts you trust.",
+							)}
 						</p>
-					)}
+						{!downscaled && (
+							<p role="status" className={uiTokens.field.note}>
+								{I18N.t("Select Downscaled detail to run this script")}
+							</p>
+						)}
+						{customScriptError && (
+							<p role="alert" className={uiTokens.field.note}>
+								{customScriptError}
+							</p>
+						)}
+						{customScript && (
+							<Button
+								onClick={() => {
+									customScriptReadVersion.current++
+									setCustomScript(null)
+									setCustomScriptError(null)
+									setView("koppen")
+								}}
+							>
+								{I18N.t("Remove climate map script")}
+							</Button>
+						)}
+					</div>
+				)}
+				<div className="relative min-h-0 flex-1">
+					{climateView &&
+						(view === "customClimate"
+							? customClimate.pending || customClimate.error
+							: climateMap.pending || climateMap.error) && (
+							<p role="status" className={uiTokens.field.note}>
+								{(view === "customClimate"
+									? customClimate.error
+									: climateMap.error) ?? I18N.t("Updating climate map…")}
+							</p>
+						)}
 					<GcmMap
 						loading={status === "loading" || (status === "running" && !latest)}
 						onHover={setHover}
@@ -503,9 +628,13 @@ export function GcmView() {
 						emptyMessage={
 							terrainView
 								? I18N.t("Import terrain in the settings panel to view it")
-								: active && period === "now"
-									? statusText(gcm.state.message)
-									: selection.emptyMessage
+								: view === "customClimate" && !customScript
+									? I18N.t(
+											"Upload a JavaScript or Python script to create a climate map",
+										)
+									: active && period === "now"
+										? statusText(gcm.state.message)
+										: selection.emptyMessage
 						}
 					/>
 					{!sidebarOpen && (
@@ -549,6 +678,11 @@ export function GcmView() {
 							formatValue={(value) => `${Math.round(value).toLocaleString()} m`}
 						/>
 					) : null
+				) : view === "customClimate" ? (
+					<GcmCustomClimateLegend
+						classes={customClimate.result?.classes ?? null}
+						legend={customClimate.result?.legend ?? []}
+					/>
 				) : climateView && climate ? (
 					<GcmClimateLegend readClasses={readClasses} scheme={scheme} />
 				) : (

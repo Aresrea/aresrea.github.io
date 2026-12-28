@@ -4,12 +4,19 @@ import type {
 	GcmAtmosphereMode,
 	GcmGas,
 } from "@/model/climate/gcm/atmosphere/types"
+import type { GcmMonthlyMean } from "@/model/climate/gcm/averages/types"
 import { GcmAverageState } from "@/model/climate/gcm/averages/types"
 import type { GcmCheckpointDiagnostics } from "@/model/climate/gcm/checkpoint/types"
+import type {
+	GcmCustomClimateLegendEntry,
+	GcmCustomClimateResult,
+	GcmCustomClimateScript,
+} from "@/model/climate/gcm/classification/custom-script/types"
 import type {
 	GcmClassificationRequest,
 	GcmClimateScheme,
 } from "@/model/climate/gcm/classification/types"
+import type { GcmDownscaleGrid } from "@/model/climate/gcm/downscale/types"
 import type { GcmEnergyBudget } from "@/model/climate/gcm/energy/types"
 import type { GcmMapMode } from "@/model/climate/gcm/fields/types"
 import type { GcmGrid } from "@/model/climate/gcm/grid/types"
@@ -64,7 +71,11 @@ export type GcmColorScale = (value: number) => RgbColor
 
 export type GcmPeriod = "now" | "month" | "year"
 
-export type GcmViewMode = GcmMapMode | GcmClimateScheme | "elevation"
+export type GcmViewMode =
+	| GcmMapMode
+	| GcmClimateScheme
+	| "customClimate"
+	| "elevation"
 
 export interface GcmEnergyFlowsRequest {
 	model: GcmEnergyBudget | null
@@ -144,6 +155,14 @@ export type GcmMapLayer =
 			classes: Uint8Array
 			orientation: GcmTerrainOrientation
 	  }
+	| {
+			kind: "custom-climate"
+			width: number
+			height: number
+			classes: Uint8Array
+			legend: ReadonlyArray<GcmCustomClimateLegendEntry>
+			orientation: GcmTerrainOrientation
+	  }
 
 export type GcmMapDetail = "model" | "downscaled"
 
@@ -211,6 +230,20 @@ export interface GcmClimateMapResult {
 
 export interface GcmClimateMapState {
 	classes: Uint8Array | null
+	pending: boolean
+	error: string | null
+}
+
+export interface GcmCustomClimateMapRequest {
+	enabled: boolean
+	config: GcmConfig
+	months: ReadonlyArray<GcmMonthlyMean>
+	downscale: GcmDownscaleGrid | null
+	script: GcmCustomClimateScript | null
+}
+
+export interface GcmCustomClimateMapState {
+	result: GcmCustomClimateResult | null
 	pending: boolean
 	error: string | null
 }
@@ -477,4 +510,9 @@ export interface GcmAtmosphereModeOption {
 export interface GcmClimateLegendProps {
 	readClasses: () => Uint8Array | null
 	scheme: GcmClimateScheme
+}
+
+export interface GcmCustomClimateLegendProps {
+	classes: Uint8Array | null
+	legend: ReadonlyArray<GcmCustomClimateLegendEntry>
 }
