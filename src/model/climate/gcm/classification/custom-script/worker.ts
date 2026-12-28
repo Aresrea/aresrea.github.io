@@ -1,4 +1,6 @@
 import type {
+	GcmCustomClimateExtremeRequest,
+	GcmCustomClimateInput,
 	GcmCustomClimateLegendEntry,
 	GcmCustomClimateMessage,
 	GcmCustomClimateRequest,
@@ -8,13 +10,6 @@ import { GCM_DOWNSCALE } from "@/model/climate/gcm/downscale"
 import { GCM_FIELDS } from "@/model/climate/gcm/fields"
 
 const PYODIDE_BASE_URL = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/"
-
-interface ClimateScriptInput {
-	width: number
-	height: number
-	temperatureMonthly: Float32Array[]
-	precipitationMonthly: Float32Array[]
-}
 
 interface PyodideRuntime {
 	globals: {
@@ -27,7 +22,24 @@ interface PyodideModule {
 	loadPyodide(options: { indexURL: string }): Promise<PyodideRuntime>
 }
 
-function input(request: GcmCustomClimateRequest): ClimateScriptInput {
+function interpolateExtreme({
+	downscale,
+	snapshot,
+	smoothAir,
+	temperature,
+	field,
+}: GcmCustomClimateExtremeRequest): Float32Array {
+	const air = GCM_FIELDS.values({ snapshot, mode: "airTemperature" })
+	const surface = GCM_FIELDS.values({ snapshot, mode: "surfaceTemperature" })
+	const adjusted = GCM_FIELDS.field({ snapshot, field }).map(
+		(value, point) => value - 273.15 + air[point] - surface[point],
+	)
+	return GCM_DOWNSCALE.interpolate({ downscale, values: adjusted }).map(
+		(value, point) => value + temperature[point] - smoothAir[point],
+	)
+}
+
+function input(request: GcmCustomClimateRequest): GcmCustomClimateInput {
 	const { config, months, downscale } = request
 	if (months.length !== 12)
 		throw new Error("Custom climate scripts require 12 monthly averages")
@@ -37,21 +49,78 @@ function input(request: GcmCustomClimateRequest): ClimateScriptInput {
 	const ordered = months.toSorted((a, b) => a.month - b.month)
 	if (new Set(ordered.map(({ month }) => month)).size !== 12)
 		throw new Error("Custom climate scripts require one average for each month")
+	const airMonthly = ordered.map(({ snapshot }) =>
+		GCM_FIELDS.values({ snapshot, mode: "airTemperature" }),
+	)
+	const smoothAirMonthly = airMonthly.map((values) =>
+		GCM_DOWNSCALE.interpolate({ downscale, values }),
+	)
+	const temperatureMonthly = airMonthly.map((values) =>
+		GCM_DOWNSCALE.temperature({
+			downscale,
+			values,
+		}),
+	)
+	const minimumTemperature = ordered.map(({ snapshot }, month) =>
+		interpolateExtreme({
+			downscale,
+			snapshot,
+			smoothAir: smoothAirMonthly[month],
+			temperature: temperatureMonthly[month],
+			field: "surfaceTemperatureMin",
+		}),
+	)
+	const maximumTemperature = ordered.map(({ snapshot }, month) =>
+		interpolateExtreme({
+			downscale,
+			snapshot,
+			smoothAir: smoothAirMonthly[month],
+			temperature: temperatureMonthly[month],
+			field: "surfaceTemperatureMax",
+		}),
+	)
+	const precipitationMonthly = ordered.map(({ snapshot }) =>
+		GCM_DOWNSCALE.interpolate({
+			downscale,
+			values: GCM_FIELDS.values({ snapshot, mode: "precipitation" }),
+		}).map((rate) => Math.max(0, rate) * monthDays),
+	)
+	const srad = ordered.map(({ snapshot }) =>
+		GCM_DOWNSCALE.interpolate({
+			downscale,
+			values: GCM_FIELDS.values({ snapshot, mode: "surfaceShortwave" }),
+		}),
+	)
+	const seaIceMonthly = ordered.map(({ snapshot }) =>
+		GCM_DOWNSCALE.interpolate({
+			downscale,
+			values: GCM_FIELDS.values({ snapshot, mode: "seaIce" }),
+		}),
+	)
+	const isOcean = Uint8Array.from(downscale.land, (isLand) =>
+		isLand === 0 ? 1 : 0,
+	)
+	const minimumOceanIce = new Float32Array(downscale.width * downscale.height)
+	const maximumOceanIce = new Float32Array(downscale.width * downscale.height)
+	for (let point = 0; point < minimumOceanIce.length; point++) {
+		if (!isOcean[point]) continue
+		minimumOceanIce[point] = Infinity
+		for (const month of seaIceMonthly) {
+			minimumOceanIce[point] = Math.min(minimumOceanIce[point], month[point])
+			maximumOceanIce[point] = Math.max(maximumOceanIce[point], month[point])
+		}
+	}
 	return {
 		width: downscale.width,
 		height: downscale.height,
-		temperatureMonthly: ordered.map(({ snapshot }) =>
-			GCM_DOWNSCALE.temperature({
-				downscale,
-				values: GCM_FIELDS.values({ snapshot, mode: "airTemperature" }),
-			}),
-		),
-		precipitationMonthly: ordered.map(({ snapshot }) =>
-			GCM_DOWNSCALE.interpolate({
-				downscale,
-				values: GCM_FIELDS.values({ snapshot, mode: "precipitation" }),
-			}).map((rate) => Math.max(0, rate) * monthDays),
-		),
+		isOcean,
+		temperatureMonthly,
+		minT: minimumTemperature,
+		maxT: maximumTemperature,
+		precipitationMonthly,
+		srad,
+		minOceanIce: minimumOceanIce,
+		maxOceanIce: maximumOceanIce,
 	}
 }
 
@@ -98,7 +167,7 @@ function validateLegend(value: unknown): GcmCustomClimateLegendEntry[] {
 
 function validateResult(
 	value: unknown,
-	{ width, height }: ClimateScriptInput,
+	{ width, height }: GcmCustomClimateInput,
 ): GcmCustomClimateResult {
 	if (!value || typeof value !== "object")
 		throw new Error("Climate script must return classes and a legend")
@@ -132,18 +201,18 @@ function validateResult(
 
 async function executeJavaScript(
 	source: string,
-	climate: ClimateScriptInput,
+	climate: GcmCustomClimateInput,
 ): Promise<unknown> {
 	const execute = new Function(
 		"input",
 		`"use strict"; return (async () => { ${source}\n })()`,
-	) as (input: ClimateScriptInput) => Promise<unknown>
+	) as (input: GcmCustomClimateInput) => Promise<unknown>
 	return execute(climate)
 }
 
 async function executePython(
 	source: string,
-	climate: ClimateScriptInput,
+	climate: GcmCustomClimateInput,
 ): Promise<unknown> {
 	const moduleUrl = `${PYODIDE_BASE_URL}pyodide.mjs`
 	const pyodideModule = (await import(
@@ -155,12 +224,18 @@ async function executePython(
 	const pythonInput = {
 		width: climate.width,
 		height: climate.height,
+		isOcean: Array.from(climate.isOcean),
 		temperatureMonthly: climate.temperatureMonthly.map((month) =>
 			Array.from(month),
 		),
+		minT: climate.minT.map((month) => Array.from(month)),
+		maxT: climate.maxT.map((month) => Array.from(month)),
 		precipitationMonthly: climate.precipitationMonthly.map((month) =>
 			Array.from(month),
 		),
+		srad: climate.srad.map((month) => Array.from(month)),
+		minOceanIce: Array.from(climate.minOceanIce),
+		maxOceanIce: Array.from(climate.maxOceanIce),
 	}
 	pyodide.globals.set("_climate_input_json", JSON.stringify(pythonInput))
 	const output = await pyodide.runPythonAsync(

@@ -580,7 +580,7 @@ export function GcmView() {
 						/>
 						<p className={uiTokens.field.note}>
 							{I18N.t(
-								"Input has width, height, temperatureMonthly[month][cell] in °C, and precipitationMonthly[month][cell] in mm/month; each has 12 final interpolated months. Return { classes, legend }; classes has one ID from 0 to 255 per cell, and legend entries have { id, code, name, color: [r, g, b] } with color channels from 0 to 1. JavaScript files contain an async function body using input; Python files define classify(input). Scripts run in a browser worker and can make network requests. Only use scripts you trust.",
+								"Input has isOcean[cell], temperatureMonthly[month][cell], minT[month][cell], maxT[month][cell] in °C, precipitationMonthly[month][cell] in mm/month, srad[month][cell] in W/m², and minOceanIce[cell]/maxOceanIce[cell] in percent. Monthly data are interpolated first. Return { classes, legend }; classes has one ID from 0 to 255 per cell, and legend entries have { id, code, name, color: [r, g, b] } with color channels from 0 to 1. JavaScript files contain an async function body using input; Python files define classify(input). Scripts run in a browser worker and can make network requests. Only use scripts you trust.",
 							)}
 						</p>
 						{!downscaled && (

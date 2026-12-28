@@ -1,6 +1,6 @@
 import type { GcmMonthlyMean } from "@/model/climate/gcm/averages/types"
 import type { GcmDownscaleGrid } from "@/model/climate/gcm/downscale/types"
-import type { GcmConfig } from "@/model/climate/gcm/types"
+import type { GcmConfig, GcmSnapshot } from "@/model/climate/gcm/types"
 import type { RgbColor } from "@/model/shared/color/color-palettes/types"
 
 export type GcmCustomClimateLanguage = "javascript" | "python"
@@ -23,6 +23,27 @@ export interface GcmCustomClimateRequest {
 	months: ReadonlyArray<GcmMonthlyMean>
 	downscale: GcmDownscaleGrid
 	script: GcmCustomClimateScript
+}
+
+export interface GcmCustomClimateInput {
+	width: number
+	height: number
+	isOcean: Uint8Array
+	temperatureMonthly: Float32Array[]
+	minT: Float32Array[]
+	maxT: Float32Array[]
+	precipitationMonthly: Float32Array[]
+	srad: Float32Array[]
+	minOceanIce: Float32Array
+	maxOceanIce: Float32Array
+}
+
+export interface GcmCustomClimateExtremeRequest {
+	downscale: GcmDownscaleGrid
+	snapshot: GcmSnapshot
+	smoothAir: Float32Array
+	temperature: Float32Array
+	field: "surfaceTemperatureMin" | "surfaceTemperatureMax"
 }
 
 export interface GcmCustomClimateResult {
