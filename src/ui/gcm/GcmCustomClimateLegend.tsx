@@ -1,13 +1,14 @@
 import { useMemo } from "react"
-import { cx } from "@/ui/components/lib"
-import { Swatch } from "@/ui/components/primitives/Swatch"
-import { uiTokens } from "@/ui/components/tokens"
+import { GcmClimateLegendItem } from "@/ui/gcm/GcmClimateLegendItem"
 import type { GcmCustomClimateLegendProps } from "@/ui/gcm/types"
-import { rgbToCss } from "@/ui/genesis/shared/ui-format"
 
 export function GcmCustomClimateLegend({
 	classes,
 	legend,
+	selectedClass,
+	colorOverrides,
+	onSelectClass,
+	onColorChange,
 }: GcmCustomClimateLegendProps) {
 	const visible = useMemo(() => {
 		if (!classes) return []
@@ -16,20 +17,21 @@ export function GcmCustomClimateLegend({
 	}, [classes, legend])
 	return (
 		<div className="flex flex-wrap gap-x-3 gap-y-1">
-			{visible.map(({ id, code, name, color }) => (
-				<span
-					key={id}
-					title={name}
-					className={cx(
-						"inline-flex items-center gap-1",
-						uiTokens.type.valueSm,
-						uiTokens.text.muted,
-					)}
-				>
-					<Swatch color={rgbToCss(color)} size="md" />
-					{code}
-				</span>
-			))}
+			{visible.map(({ id, code, name, color: initialColor }) => {
+				const color = colorOverrides.get(id) ?? initialColor
+				return (
+					<GcmClimateLegendItem
+						key={id}
+						classId={id}
+						code={code}
+						name={name}
+						color={color}
+						selected={selectedClass === id}
+						onSelectClass={onSelectClass}
+						onColorChange={onColorChange}
+					/>
+				)
+			})}
 		</div>
 	)
 }

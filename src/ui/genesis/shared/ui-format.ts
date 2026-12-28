@@ -1,3 +1,4 @@
+import type { RgbColor } from "@/model/shared/color/color-palettes/types"
 import { TEMPERATURE } from "@/model/shared/units/temperature"
 import { I18N } from "@/ui/i18n"
 
@@ -13,6 +14,25 @@ const WIND_DIR_LABELS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 
 export function rgbToCss([r, g, b]: [number, number, number]): string {
 	return `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})`
+}
+
+export function rgbToHex(color: RgbColor): string {
+	return `#${color
+		.map((channel) =>
+			Math.round(channel * 255)
+				.toString(16)
+				.padStart(2, "0"),
+		)
+		.join("")}`
+}
+
+export function hexToRgb(hex: string): RgbColor {
+	const value = hex.slice(1)
+	return [
+		Number.parseInt(value.slice(0, 2), 16) / 255,
+		Number.parseInt(value.slice(2, 4), 16) / 255,
+		Number.parseInt(value.slice(4, 6), 16) / 255,
+	]
 }
 
 export function formatWithUnit(

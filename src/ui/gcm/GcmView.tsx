@@ -9,6 +9,7 @@ import type { GcmLevel, GcmMapMode } from "@/model/climate/gcm/fields/types"
 import { GCM_GRID } from "@/model/climate/gcm/grid"
 import { GCM_TERRAIN } from "@/model/climate/gcm/terrain"
 import { GCM_TERRAIN_ORIENTATION } from "@/model/climate/gcm/terrain/orientation"
+import type { RgbColor } from "@/model/shared/color/color-palettes/types"
 import { PanelHeader } from "@/ui/components/composites/PanelHeader"
 import { cx } from "@/ui/components/lib"
 import { Button } from "@/ui/components/primitives/Button"
@@ -37,6 +38,8 @@ import { GCM_PERIOD_VIEW } from "@/ui/gcm/period-view"
 import { GCM_STAR_POINTS } from "@/ui/gcm/star-points"
 import { GCM_TARGETING_VIEW } from "@/ui/gcm/targeting-view"
 import type {
+	GcmClimateClassSelection,
+	GcmClimateColorChange,
 	GcmMapDetail,
 	GcmMapLayer,
 	GcmPeriod,
@@ -122,12 +125,42 @@ export function GcmView() {
 	const [showStarPoints, setShowStarPoints] = useState(false)
 	const [showZoneCircles, setShowZoneCircles] = useState(false)
 	const [hover, setHover] = useState<GcmHoverPoint | null>(null)
+	const [selectedClimateClass, setSelectedClimateClass] = useState<
+		number | null
+	>(null)
+	const [climateColorOverrides, setClimateColorOverrides] = useState<
+		ReadonlyMap<number, RgbColor>
+	>(() => new Map())
 	const [customScript, setCustomScript] =
 		useState<GcmCustomClimateScript | null>(null)
 	const [customScriptError, setCustomScriptError] = useState<string | null>(
 		null,
 	)
 	const customScriptReadVersion = useRef(0)
+	const selectClimateClass = useCallback(
+		({ classId }: GcmClimateClassSelection) =>
+			setSelectedClimateClass((current) =>
+				current === classId ? null : classId,
+			),
+		[],
+	)
+	const changeView = useCallback(
+		(nextView: GcmViewMode) => {
+			if (nextView !== view) {
+				setSelectedClimateClass(null)
+				setClimateColorOverrides(new Map())
+			}
+			setView(nextView)
+		},
+		[view],
+	)
+	const changeClimateColor = useCallback(
+		({ classId, color }: GcmClimateColorChange) =>
+			setClimateColorOverrides((current) =>
+				new Map(current).set(classId, color),
+			),
+		[],
+	)
 	const [sidebarOpen, setSidebarOpen] = useState(true)
 	const atmosphere = GCM_FIELDS.layer(view)
 	const groupView = atmosphere
@@ -148,6 +181,13 @@ export function GcmView() {
 		view === "customClimate"
 			? (customScript?.name ?? I18N.t("Custom script"))
 			: climateDefinition.label
+	const climatePaint = useMemo(
+		() => ({
+			selectedClass: selectedClimateClass,
+			colorOverrides: climateColorOverrides,
+		}),
+		[selectedClimateClass, climateColorOverrides],
+	)
 	const mode: GcmMapMode =
 		climateView || terrainView ? "surfaceTemperature" : view
 	const definition = GCM_FIELDS.definition(mode)
@@ -252,6 +292,7 @@ export function GcmView() {
 							kind: "custom-climate",
 							...customClimate.result,
 							orientation,
+							climatePaint,
 						}
 					: null
 			}
@@ -263,10 +304,18 @@ export function GcmView() {
 					height: downscaled.height,
 					classes: downscaledClimate,
 					orientation,
+					climatePaint,
 				}
 			}
 			return climate
-				? { kind: "classes", snapshot, classes: climate, scheme, orientation }
+				? {
+						kind: "classes",
+						snapshot,
+						classes: climate,
+						scheme,
+						orientation,
+						climatePaint,
+					}
 				: null
 		}
 		if (!downscaled) return { kind: "field", snapshot, mode, orientation }
@@ -292,6 +341,7 @@ export function GcmView() {
 		climate,
 		downscaled,
 		downscaledClimate,
+		climatePaint,
 		customClimate.result,
 		view,
 		terrainSummary?.maxM,
@@ -447,7 +497,7 @@ export function GcmView() {
 													)
 										: group.label
 								}
-								onClick={() => setView(group.defaultView)}
+								onClick={() => changeView(group.defaultView)}
 							>
 								{group.label}
 							</Button>
@@ -463,7 +513,7 @@ export function GcmView() {
 							value={climateView ? "year" : period}
 							onChange={(next) => {
 								setPeriod(next)
-								if (climateView) setView("airTemperature")
+								if (climateView) changeView("airTemperature")
 							}}
 						/>
 					)}
@@ -490,7 +540,7 @@ export function GcmView() {
 										GCM_FIELDS.gpuSupports(child.value),
 								)}
 								value={groupView}
-								onChange={setView}
+								onChange={changeView}
 							/>
 						</div>
 					)}
@@ -503,7 +553,7 @@ export function GcmView() {
 								options={levelOptions}
 								value={String(atmosphere.level)}
 								onChange={(value) =>
-									setView(
+									changeView(
 										GCM_FIELDS.layerMode({
 											variable: atmosphere.variable,
 											level: Number(value) as GcmLevel,
@@ -547,6 +597,8 @@ export function GcmView() {
 								const version = ++customScriptReadVersion.current
 								setCustomScriptError(null)
 								setCustomScript(null)
+								setSelectedClimateClass(null)
+								setClimateColorOverrides(new Map())
 								const extension = file.name.toLowerCase().split(".").pop()
 								if (file.size > CLIMATE_SCRIPT_MAX_BYTES) {
 									setCustomScriptError(
@@ -599,7 +651,7 @@ export function GcmView() {
 									customScriptReadVersion.current++
 									setCustomScript(null)
 									setCustomScriptError(null)
-									setView("koppen")
+									changeView("koppen")
 								}}
 							>
 								{I18N.t("Remove climate map script")}
@@ -697,9 +749,20 @@ export function GcmView() {
 					<GcmCustomClimateLegend
 						classes={customClimate.result?.classes ?? null}
 						legend={customClimate.result?.legend ?? []}
+						selectedClass={selectedClimateClass}
+						colorOverrides={climateColorOverrides}
+						onSelectClass={selectClimateClass}
+						onColorChange={changeClimateColor}
 					/>
 				) : climateView && climate ? (
-					<GcmClimateLegend readClasses={readClasses} scheme={scheme} />
+					<GcmClimateLegend
+						readClasses={readClasses}
+						scheme={scheme}
+						selectedClass={selectedClimateClass}
+						colorOverrides={climateColorOverrides}
+						onSelectClass={selectClimateClass}
+						onColorChange={changeClimateColor}
+					/>
 				) : (
 					<ContinuousLegend
 						min={definition.min}
@@ -786,7 +849,7 @@ export function GcmView() {
 								gcm.clear()
 								setPeriod("now")
 								setMonthIndex(null)
-								setView("airTemperature")
+								changeView("airTemperature")
 								setHover(null)
 							}}
 							disabled={status === "idle" && !latest}

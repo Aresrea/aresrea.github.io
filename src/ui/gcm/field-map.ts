@@ -1,6 +1,7 @@
 import { GCM_CLASSIFICATION } from "@/model/climate/gcm/classification"
 import { GCM_FIELDS } from "@/model/climate/gcm/fields"
 import { GCM_TERRAIN_ORIENTATION } from "@/model/climate/gcm/terrain/orientation"
+import type { RgbColor } from "@/model/shared/color/color-palettes/types"
 import { uiPalette } from "@/ui/components/tokens"
 import { GCM_DISPLAY } from "@/ui/gcm/field-display"
 import { GCM_FIELD_SAMPLE } from "@/ui/gcm/field-sample"
@@ -10,6 +11,7 @@ import { GCM_STAR_POINTS } from "@/ui/gcm/star-points"
 import type { GcmStarGlyph } from "@/ui/gcm/star-points/types"
 import type {
 	GcmClassPaint,
+	GcmClimateColorRequest,
 	GcmFieldPaint,
 	GcmMapLayer,
 	GcmMapPaint,
@@ -76,7 +78,24 @@ function paintField({ snapshot, mode }: GcmFieldPaint) {
 	context.putImageData(image, 0, 0)
 }
 
-function paintClasses({ snapshot, classes, scheme }: GcmClassPaint) {
+function climateColor(request: GcmClimateColorRequest): RgbColor {
+	const { classId, color, selectedClass, colorOverrides } = request
+	const selectedColor = colorOverrides.get(classId) ?? color
+	if (selectedClass !== null && selectedClass !== classId)
+		return [
+			selectedColor[0] * 0.22,
+			selectedColor[1] * 0.22,
+			selectedColor[2] * 0.22,
+		] as RgbColor
+	return selectedColor
+}
+
+function paintClasses({
+	snapshot,
+	classes,
+	scheme,
+	climatePaint,
+}: GcmClassPaint) {
 	const definition = GCM_CLASSIFICATION.definition(scheme)
 	const grid = GCM_FIELDS.grid(snapshot)
 	const { longitudes } = grid
@@ -97,7 +116,11 @@ function paintClasses({ snapshot, classes, scheme }: GcmClassPaint) {
 				classes[
 					row * longitudes + GCM_FIELD_SAMPLE.modelColumn({ grid, column: x })
 				]
-			const [r, g, b] = definition.color(classId)
+			const [r, g, b] = climateColor({
+				classId,
+				color: definition.color(classId),
+				...climatePaint,
+			})
 			const offset = (y * longitudes + x) * 4
 			image.data[offset] = r * 255
 			image.data[offset + 1] = g * 255
@@ -461,7 +484,12 @@ export const GCM_FIELD_MAP = {
 				paintRaster({
 					width: layer.width,
 					height: layer.height,
-					color: (index) => definition.color(classes[index]),
+					color: (index) =>
+						climateColor({
+							classId: classes[index],
+							color: definition.color(classes[index]),
+							...layer.climatePaint,
+						}),
 				})
 			} else {
 				const legend = new Map(
@@ -470,7 +498,14 @@ export const GCM_FIELD_MAP = {
 				paintRaster({
 					width: layer.width,
 					height: layer.height,
-					color: (index) => legend.get(layer.classes[index]) ?? [0, 0, 0],
+					color: (index) => {
+						const classId = layer.classes[index]
+						return climateColor({
+							classId,
+							color: legend.get(classId) ?? [0, 0, 0],
+							...layer.climatePaint,
+						})
+					},
 				})
 			}
 			cachedLayer = layer

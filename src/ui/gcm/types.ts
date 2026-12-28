@@ -69,6 +69,25 @@ export interface GcmFormattedValue extends GcmModeValue {
 
 export type GcmColorScale = (value: number) => RgbColor
 
+export interface GcmClimateClassSelection {
+	classId: number
+}
+
+export interface GcmClimateColorChange {
+	classId: number
+	color: RgbColor
+}
+
+export interface GcmClimatePaintOptions {
+	selectedClass: number | null
+	colorOverrides: ReadonlyMap<number, RgbColor>
+}
+
+export interface GcmClimateColorRequest extends GcmClimatePaintOptions {
+	classId: number
+	color: RgbColor
+}
+
 export type GcmPeriod = "now" | "month" | "year"
 
 export type GcmViewMode =
@@ -137,6 +156,7 @@ export type GcmMapLayer =
 			classes: Uint8Array
 			scheme: GcmClimateScheme
 			orientation: GcmTerrainOrientation
+			climatePaint: GcmClimatePaintOptions
 	  }
 	| {
 			kind: "downscaled-field"
@@ -154,6 +174,7 @@ export type GcmMapLayer =
 			height: number
 			classes: Uint8Array
 			orientation: GcmTerrainOrientation
+			climatePaint: GcmClimatePaintOptions
 	  }
 	| {
 			kind: "custom-climate"
@@ -162,6 +183,7 @@ export type GcmMapLayer =
 			classes: Uint32Array
 			legend: ReadonlyArray<GcmCustomClimateLegendEntry>
 			orientation: GcmTerrainOrientation
+			climatePaint: GcmClimatePaintOptions
 	  }
 
 export type GcmMapDetail = "model" | "downscaled"
@@ -202,6 +224,7 @@ export interface GcmClassPaint {
 	scheme: GcmClimateScheme
 	snapshot: GcmSnapshot
 	classes: Uint8Array
+	climatePaint: GcmClimatePaintOptions
 }
 
 export interface GcmOrientedRasterRequest {
@@ -511,9 +534,27 @@ export interface GcmAtmosphereModeOption {
 export interface GcmClimateLegendProps {
 	readClasses: () => Uint8Array | null
 	scheme: GcmClimateScheme
+	selectedClass: number | null
+	colorOverrides: ReadonlyMap<number, RgbColor>
+	onSelectClass: (selection: GcmClimateClassSelection) => void
+	onColorChange: (change: GcmClimateColorChange) => void
+}
+
+export interface GcmClimateLegendItemProps {
+	classId: number
+	code: string
+	name: string
+	color: RgbColor
+	selected: boolean
+	onSelectClass: (selection: GcmClimateClassSelection) => void
+	onColorChange: (change: GcmClimateColorChange) => void
 }
 
 export interface GcmCustomClimateLegendProps {
 	classes: Uint32Array | null
 	legend: ReadonlyArray<GcmCustomClimateLegendEntry>
+	selectedClass: number | null
+	colorOverrides: ReadonlyMap<number, RgbColor>
+	onSelectClass: (selection: GcmClimateClassSelection) => void
+	onColorChange: (change: GcmClimateColorChange) => void
 }
