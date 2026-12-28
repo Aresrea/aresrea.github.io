@@ -24,6 +24,7 @@ import { TextSizeToggle } from "@/ui/components/primitives/TextSizeToggle"
 import { Tooltip } from "@/ui/components/primitives/Tooltip"
 import { uiTokens } from "@/ui/components/tokens"
 import { GCM_BALANCE_VIEW } from "@/ui/gcm/balance-view"
+import { GCM_DOWNLOAD } from "@/ui/gcm/download"
 import { GCM_DISPLAY } from "@/ui/gcm/field-display"
 import { GcmClimateLegend } from "@/ui/gcm/GcmClimateLegend"
 import { GcmConfigPanel } from "@/ui/gcm/GcmConfigPanel"
@@ -646,16 +647,29 @@ export function GcmView() {
 							</p>
 						)}
 						{customScript && (
-							<Button
-								onClick={() => {
-									customScriptReadVersion.current++
-									setCustomScript(null)
-									setCustomScriptError(null)
-									changeView("koppen")
-								}}
-							>
-								{I18N.t("Remove climate map script")}
-							</Button>
+							<div className="flex flex-wrap gap-1">
+								<Button
+									onClick={() =>
+										GCM_DOWNLOAD.customClimateScript({
+											script: customScript,
+											legend: customClimate.result?.legend ?? [],
+											colorOverrides: climateColorOverrides,
+										})
+									}
+								>
+									{I18N.t("Download current script")}
+								</Button>
+								<Button
+									onClick={() => {
+										customScriptReadVersion.current++
+										setCustomScript(null)
+										setCustomScriptError(null)
+										changeView("koppen")
+									}}
+								>
+									{I18N.t("Remove climate map script")}
+								</Button>
+							</div>
 						)}
 					</div>
 				)}

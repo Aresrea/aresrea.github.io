@@ -442,6 +442,12 @@ export interface GcmDownload {
 	bytes: ArrayBuffer | Blob
 }
 
+export interface GcmCustomClimateScriptDownload {
+	script: GcmCustomClimateScript
+	legend: ReadonlyArray<GcmCustomClimateLegendEntry>
+	colorOverrides: ReadonlyMap<number, RgbColor>
+}
+
 // Chromium's non-standard heap report; other browsers leave it undefined.
 export interface GcmBrowserMemory {
 	jsHeapSizeLimit: number
