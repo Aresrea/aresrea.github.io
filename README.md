@@ -4,9 +4,16 @@ Run the [ExoPlaSim](https://github.com/alphaparrot/ExoPlaSim) climate model in y
 
 **English** · [中文](README.zh-CN.md)
 
-**About this repository.** This is a personal, self-use fork of [ryoung48/web-exoplasim](https://github.com/ryoung48/web-exoplasim), itself a browser port of ExoPlaSim. It is maintained for the author's own experiments, and the changes relative to the original project are mainly quality-of-life improvements rather than rework of the climate model itself. The original project's hosted demo is at [ryoung48.github.io/web-exoplasim/gcm](https://ryoung48.github.io/web-exoplasim/gcm/).
+**About this repository.** This is a personal, self-use fork of [Astervolans' web-exoplasim](https://github.com/Astervolans/web-exoplasim-qol), [ryoung48/web-exoplasim](https://github.com/ryoung48/web-exoplasim), itself a browser port of ExoPlaSim. It is maintained for the author's own experiments, and the changes relative to the original project are mainly quality-of-life improvements rather than rework of the climate model itself. The original project's hosted demo is at [astervolans.github.io/web-exoplasim-qol/gcm/](https://astervolans.github.io/web-exoplasim-qol/gcm/) [ryoung48.github.io/web-exoplasim/gcm](https://ryoung48.github.io/web-exoplasim/gcm/).
 
 ## Changes in this fork
+
+Relative to [Astervolans' web-exoplasim](https://github.com/Astervolans/web-exoplasim-qol):
+- **Custom climate scripts.** This now allows a user to upload a custom climate script, in js or py. See below for the avaliable parameters in the script.
+- **Removal of limits.** The minimum limit for day and year length have been removed, together with the maximum eccentricity limit. An error will be reported for a day/year length of 0 or an eccentricity of 1.
+- **Change atmosphere on pause.** Now, the atmospheric contents can be changed while pausing the model.
+- **Highlight and edit climate.** Now, we can highlight a climate by clicking on its name below the map, and we can edit its colors, name below the map, and displayed name above the map separately.
+
 
 Relative to [ryoung48/web-exoplasim](https://github.com/ryoung48/web-exoplasim):
 
@@ -107,7 +114,7 @@ The model code lives in `src/model/climate/gcm/`, and the page lives in `src/ui/
 
 ExoPlaSim and PlaSim are distributed under the GNU General Public License; this browser port is a derivative work and is released under GPL-2.0. [The bundled licence](public/gcm/COPYING) applies to the compiled model assets. The model source corresponding to those compiled assets is ExoPlaSim at commit `5f8dff4` (https://github.com/alphaparrot/ExoPlaSim) plus the patches in `scripts/exoplasim-wasm/`.
 
-Attribution: ExoPlaSim and PlaSim are the work of their authors, including Adiv Paradise and the PlaSim team (Frank Lunkeit, Edilbert Kirk, Thomas Frisius, Klaus Fraedrich and Valerio Lucarini). The browser port derives from `ryoung48/web-exoplasim`. This repository carries further modifications, including the WebGPU engine, the illustrated planet-system panels and the terrain-orientation and energy diagnostics.
+Attribution: ExoPlaSim and PlaSim are the work of their authors, including Adiv Paradise and the PlaSim team (Frank Lunkeit, Edilbert Kirk, Thomas Frisius, Klaus Fraedrich and Valerio Lucarini). The browser port derives from `Astervolans' web-exoplasim` and `ryoung48/web-exoplasim`. This repository carries further modifications.
 
 ### Earth elevation data
 
