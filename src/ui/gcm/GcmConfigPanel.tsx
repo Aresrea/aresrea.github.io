@@ -513,7 +513,10 @@ export function GcmConfigPanel({
 						)
 					}
 				>
-					<fieldset disabled={disabled} className="min-w-0 space-y-3">
+					<fieldset
+						disabled={disabled || (locked && section === "model")}
+						className="min-w-0 space-y-3"
+					>
 						{mode === "advanced" &&
 						section !== "model" &&
 						section !== "surface" ? (

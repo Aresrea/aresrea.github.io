@@ -30,32 +30,18 @@ function restrict({ config, previousConfig }: GcmConfigChange): GcmConfig {
 	if (resolved.ok === false) throw new Error(resolved.message)
 	const previous = GCM_ATMOSPHERE.resolve(previousConfig.atmosphere)
 	if (previous.ok === false) throw new Error(previous.message)
-	const atmosphere =
-		resolved.values.co2Ppm === previous.values.co2Ppm
-			? previousConfig.atmosphere
-			: GCM_ATMOSPHERE.setFixedCo2Ppm({
-					config: previousConfig.atmosphere,
-					co2Ppm: resolved.values.co2Ppm,
-				})
 	return {
 		...previousConfig,
 		...Object.fromEntries(EDITABLE.map((key) => [key, config[key]])),
-		atmosphere: {
-			...atmosphere,
-			ozone: config.atmosphere.ozone,
-		},
+		atmosphere: config.atmosphere,
 	}
 }
 
 function changed({ config, previousConfig }: GcmConfigChange): boolean {
 	if (EDITABLE.some((key) => config[key] !== previousConfig[key])) return true
-	const current = GCM_ATMOSPHERE.resolve(config.atmosphere)
-	const previous = GCM_ATMOSPHERE.resolve(previousConfig.atmosphere)
 	return (
-		!current.ok ||
-		!previous.ok ||
-		current.values.co2Ppm !== previous.values.co2Ppm ||
-		config.atmosphere.ozone !== previousConfig.atmosphere.ozone
+		JSON.stringify(config.atmosphere) !==
+		JSON.stringify(previousConfig.atmosphere)
 	)
 }
 

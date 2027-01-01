@@ -36,7 +36,7 @@ export function GcmAtmosphereControls({
 	const note = uiTokens.field.note
 	return (
 		<div className="space-y-3">
-			<fieldset disabled={disabled || locked} className="min-w-0 space-y-3">
+			<fieldset disabled={disabled} className="min-w-0 space-y-3">
 				<div className="space-y-1">
 					<span className={uiTokens.field.label}>
 						<InputLabel
@@ -125,7 +125,7 @@ export function GcmAtmosphereControls({
 			{locked && (
 				<p className={note}>
 					{I18N.t(
-						"Pressure and gas constant stay fixed. Edit Model CO₂ below to change its concentration.",
+						"Pause to edit the atmosphere composition, pressure, gas constant and ozone. Resume applies the changes.",
 					)}
 				</p>
 			)}
