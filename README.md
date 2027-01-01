@@ -8,6 +8,11 @@ Run the [ExoPlaSim](https://github.com/alphaparrot/ExoPlaSim) climate model in y
 
 ## Changes in this fork
 
+To be done:
+- **Change all non-model parameters on pause.** This should allow the changing of the height map, day length, year length, planet mass and radius on pause. That should allow a complete lifetime of a planet to be simulated without starting a new model.
+- **Remove minimum limits on planet mass and radius.** This should allow the model to simulate a moon, although not counting for the parent planet blocking sunlight. An error will be returned when the mass or radius is 0.
+- **Allow tilt over 90.** This allows for a retrograde orbit. This is currently achievable with flipping the map, but using a high tilt is simpler. 
+
 Relative to [Astervolans' web-exoplasim](https://github.com/Astervolans/web-exoplasim-qol):
 - **Custom climate scripts.** This now allows a user to upload a custom climate script, in js or py. See below for the avaliable parameters in the script.
 - **Removal of limits.** The minimum limit for day and year length have been removed, together with the maximum eccentricity limit. An error will be reported for a day/year length of 0 or an eccentricity of 1.
