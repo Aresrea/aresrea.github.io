@@ -28,14 +28,30 @@ export interface GcmCustomClimateRequest {
 export interface GcmCustomClimateInput {
 	width: number
 	height: number
+	yearDays: number
 	isOcean: Uint8Array
 	temperatureMonthly: Float32Array[]
+	averageTemperatureMonthly: Float32Array[]
+	surfaceTemperatureMonthly: Float32Array[]
+	minSurfaceTemperatureMonthly: Float32Array[]
+	maxSurfaceTemperatureMonthly: Float32Array[]
 	minT: Float32Array[]
 	maxT: Float32Array[]
 	precipitationMonthly: Float32Array[]
 	srad: Float32Array[]
+	actualEvapotranspirationMonthly: Float32Array[]
+	snowDepthMonthly: Float32Array[]
+	netSurfaceRadiationMonthly: Float32Array[]
+	relativeHumidityMonthly: Float32Array[]
+	surfacePressureMonthly: Float32Array[]
+	windSpeedMonthly: Float32Array[]
+	soilTemperatureMonthly: Float32Array[]
+	soilTemperatureAvailable: boolean
+	vegetationDensityMonthly: Float32Array[]
 	minOceanIce: Float32Array
 	maxOceanIce: Float32Array
+	minIceCover: Float32Array
+	maxIceCover: Float32Array
 }
 
 export interface GcmCustomClimateScriptRun {

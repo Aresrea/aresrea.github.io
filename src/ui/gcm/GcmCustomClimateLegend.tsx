@@ -7,8 +7,10 @@ export function GcmCustomClimateLegend({
 	legend,
 	selectedClass,
 	colorOverrides,
+	nameOverrides,
 	onSelectClass,
 	onColorChange,
+	onNameChange,
 }: GcmCustomClimateLegendProps) {
 	const visible = useMemo(() => {
 		if (!classes) return []
@@ -17,21 +19,34 @@ export function GcmCustomClimateLegend({
 	}, [classes, legend])
 	return (
 		<div className="flex flex-wrap gap-x-3 gap-y-1">
-			{visible.map(({ id, code, name, color: initialColor }) => {
-				const color = colorOverrides.get(id) ?? initialColor
-				return (
+			{visible
+				.map(({ id, code, name: initialName, color: initialColor }) => {
+					const name = nameOverrides.get(id) ?? initialName
+					return {
+						id,
+						code,
+						name,
+						displayName: nameOverrides.has(id) ? name : code,
+						color: colorOverrides.get(id) ?? initialColor,
+					}
+				})
+				.toSorted((left, right) =>
+					left.displayName.localeCompare(right.displayName),
+				)
+				.map(({ id, code, name, displayName, color }) => (
 					<GcmClimateLegendItem
 						key={id}
 						classId={id}
 						code={code}
 						name={name}
 						color={color}
+						displayName={displayName}
 						selected={selectedClass === id}
 						onSelectClass={onSelectClass}
 						onColorChange={onColorChange}
+						onNameChange={onNameChange}
 					/>
-				)
-			})}
+				))}
 		</div>
 	)
 }

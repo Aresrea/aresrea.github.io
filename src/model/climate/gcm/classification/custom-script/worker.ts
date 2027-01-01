@@ -61,6 +61,12 @@ function input(request: GcmCustomClimateRequest): GcmCustomClimateInput {
 			values,
 		}),
 	)
+	const surfaceTemperatureMonthly = ordered.map(({ snapshot }) =>
+		GCM_DOWNSCALE.temperature({
+			downscale,
+			values: GCM_FIELDS.values({ snapshot, mode: "surfaceTemperature" }),
+		}),
+	)
 	const minimumTemperature = ordered.map(({ snapshot }, month) =>
 		interpolateExtreme({
 			downscale,
@@ -91,6 +97,65 @@ function input(request: GcmCustomClimateRequest): GcmCustomClimateInput {
 			values: GCM_FIELDS.values({ snapshot, mode: "surfaceShortwave" }),
 		}),
 	)
+	const surfaceLongwave = ordered.map(({ snapshot }) =>
+		GCM_DOWNSCALE.interpolate({
+			downscale,
+			values: GCM_FIELDS.values({ snapshot, mode: "surfaceLongwave" }),
+		}),
+	)
+	const actualEvapotranspirationMonthly = ordered.map(({ snapshot }) =>
+		GCM_DOWNSCALE.interpolate({
+			downscale,
+			values: GCM_FIELDS.values({ snapshot, mode: "evaporation" }),
+		}).map((rate) => Math.max(0, rate) * monthDays),
+	)
+	const snowDepthMonthly = ordered.map(({ snapshot }) =>
+		GCM_DOWNSCALE.interpolate({
+			downscale,
+			values: GCM_FIELDS.values({ snapshot, mode: "snowDepth" }),
+		}),
+	)
+	const netSurfaceRadiationMonthly = srad.map((values, month) =>
+		values.map((value, point) => value + surfaceLongwave[month][point]),
+	)
+	const relativeHumidityMonthly = ordered.map(({ snapshot }) =>
+		GCM_DOWNSCALE.interpolate({
+			downscale,
+			values: GCM_FIELDS.values({ snapshot, mode: "relativeHumidity" }),
+		}),
+	)
+	const surfacePressureMonthly = ordered.map(({ snapshot }) =>
+		GCM_DOWNSCALE.interpolate({
+			downscale,
+			values: GCM_FIELDS.values({ snapshot, mode: "surfacePressure" }),
+		}),
+	)
+	const windSpeedMonthly = ordered.map(({ snapshot }) =>
+		GCM_DOWNSCALE.interpolate({
+			downscale,
+			values: GCM_FIELDS.values({ snapshot, mode: "wind" }),
+		}),
+	)
+	const soilTemperatureAvailable = GCM_FIELDS.hasField({
+		snapshot: ordered[0].snapshot,
+		field: "soilTemperature",
+	})
+	const soilTemperatureMonthly = soilTemperatureAvailable
+		? ordered.map(({ snapshot }) =>
+				GCM_DOWNSCALE.interpolate({
+					downscale,
+					values: GCM_FIELDS.field({ snapshot, field: "soilTemperature" }),
+				}).map((temperature) => temperature - 273.15),
+			)
+		: ordered.map(() =>
+				new Float32Array(downscale.width * downscale.height).fill(Number.NaN),
+			)
+	const vegetationDensityMonthly = ordered.map(({ snapshot }) =>
+		GCM_DOWNSCALE.interpolate({
+			downscale,
+			values: GCM_FIELDS.values({ snapshot, mode: "forestCover" }),
+		}),
+	)
 	const seaIceMonthly = ordered.map(({ snapshot }) =>
 		GCM_DOWNSCALE.interpolate({
 			downscale,
@@ -100,27 +165,76 @@ function input(request: GcmCustomClimateRequest): GcmCustomClimateInput {
 	const isOcean = Uint8Array.from(downscale.land, (isLand) =>
 		isLand === 0 ? 1 : 0,
 	)
+	const iceCoverMonthly = seaIceMonthly.map((seaIce, month) =>
+		seaIce.map((cover, point) =>
+			Math.min(
+				100,
+				Math.max(
+					0,
+					isOcean[point]
+						? Math.max(cover, snowDepthMonthly[month][point] * 10)
+						: snowDepthMonthly[month][point] * 10,
+				),
+			),
+		),
+	)
 	const minimumOceanIce = new Float32Array(downscale.width * downscale.height)
 	const maximumOceanIce = new Float32Array(downscale.width * downscale.height)
+	const minimumIceCover = new Float32Array(downscale.width * downscale.height)
+	const maximumIceCover = new Float32Array(downscale.width * downscale.height)
 	for (let point = 0; point < minimumOceanIce.length; point++) {
-		if (!isOcean[point]) continue
-		minimumOceanIce[point] = Infinity
-		for (const month of seaIceMonthly) {
-			minimumOceanIce[point] = Math.min(minimumOceanIce[point], month[point])
-			maximumOceanIce[point] = Math.max(maximumOceanIce[point], month[point])
+		minimumIceCover[point] = Infinity
+		minimumOceanIce[point] = isOcean[point] ? Infinity : 0
+		for (const month of iceCoverMonthly) {
+			minimumIceCover[point] = Math.min(minimumIceCover[point], month[point])
+			maximumIceCover[point] = Math.max(maximumIceCover[point], month[point])
+			if (isOcean[point]) {
+				minimumOceanIce[point] = Math.min(minimumOceanIce[point], month[point])
+				maximumOceanIce[point] = Math.max(maximumOceanIce[point], month[point])
+			}
 		}
 	}
 	return {
 		width: downscale.width,
 		height: downscale.height,
+		yearDays: config.yearDays,
 		isOcean,
 		temperatureMonthly,
+		averageTemperatureMonthly: temperatureMonthly,
+		surfaceTemperatureMonthly,
+		minSurfaceTemperatureMonthly: minimumTemperature.map((values, month) =>
+			values.map(
+				(value, point) =>
+					value +
+					surfaceTemperatureMonthly[month][point] -
+					temperatureMonthly[month][point],
+			),
+		),
+		maxSurfaceTemperatureMonthly: maximumTemperature.map((values, month) =>
+			values.map(
+				(value, point) =>
+					value +
+					surfaceTemperatureMonthly[month][point] -
+					temperatureMonthly[month][point],
+			),
+		),
 		minT: minimumTemperature,
 		maxT: maximumTemperature,
 		precipitationMonthly,
 		srad,
+		actualEvapotranspirationMonthly,
+		snowDepthMonthly,
+		netSurfaceRadiationMonthly,
+		relativeHumidityMonthly,
+		surfacePressureMonthly,
+		windSpeedMonthly,
+		soilTemperatureMonthly,
+		soilTemperatureAvailable,
+		vegetationDensityMonthly,
 		minOceanIce: minimumOceanIce,
 		maxOceanIce: maximumOceanIce,
+		minIceCover: minimumIceCover,
+		maxIceCover: maximumIceCover,
 	}
 }
 
@@ -231,9 +345,22 @@ async function executePython(
 	const pythonInput = {
 		width: climate.width,
 		height: climate.height,
+		yearDays: climate.yearDays,
 		isOcean: Array.from(climate.isOcean),
 		temperatureMonthly: climate.temperatureMonthly.map((month) =>
 			Array.from(month),
+		),
+		averageTemperatureMonthly: climate.averageTemperatureMonthly.map((month) =>
+			Array.from(month),
+		),
+		surfaceTemperatureMonthly: climate.surfaceTemperatureMonthly.map((month) =>
+			Array.from(month),
+		),
+		minSurfaceTemperatureMonthly: climate.minSurfaceTemperatureMonthly.map(
+			(month) => Array.from(month),
+		),
+		maxSurfaceTemperatureMonthly: climate.maxSurfaceTemperatureMonthly.map(
+			(month) => Array.from(month),
 		),
 		minT: climate.minT.map((month) => Array.from(month)),
 		maxT: climate.maxT.map((month) => Array.from(month)),
@@ -241,8 +368,34 @@ async function executePython(
 			Array.from(month),
 		),
 		srad: climate.srad.map((month) => Array.from(month)),
+		actualEvapotranspirationMonthly:
+			climate.actualEvapotranspirationMonthly.map((month) => Array.from(month)),
+		snowDepthMonthly: climate.snowDepthMonthly.map((month) =>
+			Array.from(month),
+		),
+		netSurfaceRadiationMonthly: climate.netSurfaceRadiationMonthly.map(
+			(month) => Array.from(month),
+		),
+		relativeHumidityMonthly: climate.relativeHumidityMonthly.map((month) =>
+			Array.from(month),
+		),
+		surfacePressureMonthly: climate.surfacePressureMonthly.map((month) =>
+			Array.from(month),
+		),
+		windSpeedMonthly: climate.windSpeedMonthly.map((month) =>
+			Array.from(month),
+		),
+		soilTemperatureMonthly: climate.soilTemperatureMonthly.map((month) =>
+			Array.from(month),
+		),
+		soilTemperatureAvailable: climate.soilTemperatureAvailable,
+		vegetationDensityMonthly: climate.vegetationDensityMonthly.map((month) =>
+			Array.from(month),
+		),
 		minOceanIce: Array.from(climate.minOceanIce),
 		maxOceanIce: Array.from(climate.maxOceanIce),
+		minIceCover: Array.from(climate.minIceCover),
+		maxIceCover: Array.from(climate.maxIceCover),
 	}
 	pyodide.globals.set("_climate_input_json", JSON.stringify(pythonInput))
 	pyodide.globals.set("_report_custom_climate_progress", reportProgress)

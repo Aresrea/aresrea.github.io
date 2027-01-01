@@ -33,6 +33,7 @@ export type GcmFieldId =
 	| "dailyTemperatureRangeDays"
 	| "surfaceTemperatureMin"
 	| "surfaceTemperatureMax"
+	| "soilTemperature"
 	| "convectivePrecipitation"
 	| "largeScalePrecipitation"
 	| "toaShortwave"
