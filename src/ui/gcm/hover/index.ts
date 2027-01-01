@@ -11,9 +11,18 @@ import { COORDINATES } from "@/ui/genesis/shared/coordinates"
 import { rgbToCss } from "@/ui/genesis/shared/ui-format"
 import { I18N } from "@/ui/i18n"
 
-function rows({ point, layer, unitSystem }: GcmHoverRequest): GcmHoverRow[] {
+function rows({
+	point,
+	layer,
+	unitSystem,
+	mapNameOverrides,
+}: GcmHoverRequest): GcmHoverRow[] {
 	const [latitude, longitude] = COORDINATES.format(point)
 	const value = GCM_FIELD_SAMPLE.value({ layer, point })
+	const customEntry =
+		layer.kind === "custom-climate"
+			? layer.legend.find(({ id }) => id === value)
+			: undefined
 	const field =
 		layer.kind === "terrain"
 			? {
@@ -29,8 +38,11 @@ function rows({ point, layer, unitSystem }: GcmHoverRequest): GcmHoverRow[] {
 					? {
 							label: I18N.t("Custom script"),
 							value:
-								layer.legend.find(({ id }) => id === value)?.name ??
-								I18N.t("Unknown class"),
+								customEntry === undefined
+									? I18N.t("Unknown class")
+									: (mapNameOverrides.get(customEntry.id) ??
+										customEntry.mapName ??
+										customEntry.name),
 						}
 					: {
 							label: GCM_CLASSIFICATION.definition(layer.scheme).label,

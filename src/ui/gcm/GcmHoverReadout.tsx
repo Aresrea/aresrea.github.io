@@ -10,10 +10,13 @@ export function GcmHoverReadout({
 	readLayer,
 	readMonths,
 	unitSystem,
+	mapNameOverrides,
 }: GcmHoverReadoutProps) {
 	const layer = readLayer()
 	const rows =
-		point && layer ? GCM_HOVER.rows({ point, layer, unitSystem }) : []
+		point && layer
+			? GCM_HOVER.rows({ point, layer, unitSystem, mapNameOverrides })
+			: []
 	const months = point
 		? GCM_HOVER.monthly({ point, months: readMonths(), unitSystem })
 		: []

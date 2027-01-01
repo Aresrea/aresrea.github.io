@@ -10,6 +10,7 @@ export interface GcmHoverRequest {
 	point: GcmHoverPoint
 	layer: GcmMapLayer
 	unitSystem: UnitSystem
+	mapNameOverrides: ReadonlyMap<number, string>
 }
 
 export interface GcmHoverRow {
@@ -42,4 +43,5 @@ export interface GcmHoverReadoutProps {
 	readLayer: () => GcmMapLayer | null
 	readMonths: () => GcmHoverMonthLayer[]
 	unitSystem: UnitSystem
+	mapNameOverrides: ReadonlyMap<number, string>
 }

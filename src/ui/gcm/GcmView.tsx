@@ -507,6 +507,7 @@ export function GcmView() {
 							readLayer={readLayer}
 							readMonths={readMonths}
 							unitSystem={unitSystem}
+							mapNameOverrides={climateMapNameOverrides}
 						/>
 					</div>
 				</header>
