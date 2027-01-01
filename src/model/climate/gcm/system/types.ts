@@ -34,6 +34,10 @@ export interface GcmSystemSynchronousEdit {
 	synchronous: boolean
 }
 
+export interface GcmEccentricityValidationRequest {
+	eccentricity: number
+}
+
 export interface GcmSystemPlanetEdit {
 	config: GcmConfig
 	massEarth: number

@@ -26,13 +26,24 @@ function customClimateScript({
 	script,
 	legend,
 	colorOverrides,
-	nameOverrides,
+	mapNameOverrides,
+	legendNameOverrides,
 }: GcmCustomClimateScriptDownload) {
 	const edits = legend.flatMap((entry) => {
 		const color = colorOverrides.get(entry.id)
-		const name = nameOverrides.get(entry.id)
-		return color || name
-			? [[entry.code, { color: color ?? null, name: name ?? null }] as const]
+		const name = legendNameOverrides.get(entry.id)
+		const mapName = mapNameOverrides.get(entry.id)
+		return color || name || mapName
+			? [
+					[
+						entry.code,
+						{
+							color: color ?? null,
+							name: name ?? null,
+							mapName: mapName ?? null,
+						},
+					] as const,
+				]
 			: []
 	})
 	let source = script.source
@@ -50,6 +61,7 @@ function customClimateScript({
 						"  const __edit = __climateEdits.get(__entry.code)",
 						"  if (__edit?.color) __entry.color = __edit.color",
 						"  if (__edit?.name !== null && __edit?.name !== undefined) __entry.name = __edit.name",
+						"  if (__edit?.mapName !== null && __edit?.mapName !== undefined) __entry.mapName = __edit.mapName",
 						"}",
 						"return __climateResult",
 					].join("\n")
@@ -66,6 +78,8 @@ function customClimateScript({
 						"            entry['color'] = edit['color']",
 						"        if edit is not None and edit['name'] is not None:",
 						"            entry['name'] = edit['name']",
+						"        if edit is not None and edit['mapName'] is not None:",
+						"            entry['mapName'] = edit['mapName']",
 						"    return result",
 					].join("\n")
 	}

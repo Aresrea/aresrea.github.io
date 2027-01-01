@@ -10,9 +10,11 @@ export function GcmClimateLegend({
 	selectedClass,
 	colorOverrides,
 	nameOverrides,
+	mapNameOverrides,
 	onSelectClass,
 	onColorChange,
-	onNameChange,
+	onMapNameChange,
+	onLegendNameChange,
 }: GcmClimateLegendProps) {
 	const classes = readClasses()
 	const definition = GCM_CLASSIFICATION.definition(scheme)
@@ -28,6 +30,7 @@ export function GcmClimateLegend({
 					return {
 						classId,
 						name,
+						mapName: mapNameOverrides.get(classId) ?? name,
 						displayName: nameOverrides.has(classId)
 							? name
 							: definition.code(classId),
@@ -37,7 +40,7 @@ export function GcmClimateLegend({
 				.toSorted((left, right) =>
 					left.displayName.localeCompare(right.displayName),
 				)
-				.map(({ classId, name, displayName, color }) => (
+				.map(({ classId, name, mapName, displayName, color }) => (
 					<GcmClimateLegendItem
 						key={classId}
 						classId={classId}
@@ -45,10 +48,12 @@ export function GcmClimateLegend({
 						name={name}
 						color={color}
 						displayName={displayName}
+						mapName={mapName}
 						selected={selectedClass === classId}
 						onSelectClass={onSelectClass}
 						onColorChange={onColorChange}
-						onNameChange={onNameChange}
+						onMapNameChange={onMapNameChange}
+						onLegendNameChange={onLegendNameChange}
 					/>
 				))}
 		</div>

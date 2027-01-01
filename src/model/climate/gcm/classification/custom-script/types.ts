@@ -15,6 +15,8 @@ export interface GcmCustomClimateLegendEntry {
 	id: number
 	code: string
 	name: string
+	// [JUSTIFICATION] Existing scripts only provide the legend name.
+	mapName?: string
 	color: RgbColor
 }
 

@@ -45,7 +45,7 @@ const ENGLISH: Record<GcmHelpKey, string> = {
 	obliquityDeg:
 		"The tilt of the planet's spin axis relative to its orbit. 0° is no tilt. More tilt shifts sunlight between latitudes through the year and strengthens the seasons, especially near the poles.",
 	eccentricity:
-		"How stretched the orbit is; 0 is a circle. Higher values make the distance to the star, and so the incoming energy, vary more over each orbit.",
+		"How stretched the orbit is; 0 is a circle. Higher values make the distance to the star, and so the incoming energy, vary more over each orbit. Must be less than 1.",
 	rotationPeriodDays:
 		"How long one rotation takes, in 24-hour Earth days. Slower rotation weakens the Coriolis effect, which changes winds and large-scale circulation. Tidally locked illumination is a separate setting. A rotation other than one day also changes the model calendar, following ExoPlaSim's convention. Zero is selectable but cannot be run.",
 	yearDays:

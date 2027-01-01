@@ -255,6 +255,9 @@ function validateLegend(value: unknown): GcmCustomClimateLegendEntry[] {
 			candidate.code.length === 0 ||
 			typeof candidate.name !== "string" ||
 			candidate.name.length === 0 ||
+			(candidate.mapName !== undefined &&
+				(typeof candidate.mapName !== "string" ||
+					candidate.mapName.length === 0)) ||
 			!Array.isArray(color) ||
 			color.length !== 3 ||
 			!color.every(
@@ -274,6 +277,10 @@ function validateLegend(value: unknown): GcmCustomClimateLegendEntry[] {
 			id,
 			code: candidate.code,
 			name: candidate.name,
+			mapName:
+				typeof candidate.mapName === "string"
+					? candidate.mapName
+					: candidate.name,
 			color: color as [number, number, number],
 		}
 	})

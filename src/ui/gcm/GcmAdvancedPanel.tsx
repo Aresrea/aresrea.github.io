@@ -54,7 +54,7 @@ const SLIDERS = {
 	eccentricity: {
 		label: "Eccentricity",
 		min: 0,
-		max: 0.8,
+		max: 1,
 		step: 0.005,
 		unit: "",
 		digits: 3,
@@ -160,6 +160,13 @@ export function GcmAdvancedPanel({
 			<div className="space-y-3">
 				{slider("obliquity", "obliquityDeg")}
 				{slider("eccentricity", "eccentricity")}
+				{!GCM_SYSTEM.eccentricityIsValid({
+					eccentricity: config.eccentricity,
+				}) && (
+					<p role="alert" className={uiTokens.field.note}>
+						{I18N.t("Eccentricity must be less than 1.")}
+					</p>
+				)}
 				{slider("rotation", "rotationPeriodDays")}
 				{slider("year", "yearDays")}
 				<SegmentedControl

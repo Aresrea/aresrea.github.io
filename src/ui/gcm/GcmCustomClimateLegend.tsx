@@ -8,9 +8,11 @@ export function GcmCustomClimateLegend({
 	selectedClass,
 	colorOverrides,
 	nameOverrides,
+	mapNameOverrides,
 	onSelectClass,
 	onColorChange,
-	onNameChange,
+	onMapNameChange,
+	onLegendNameChange,
 }: GcmCustomClimateLegendProps) {
 	const visible = useMemo(() => {
 		if (!classes) return []
@@ -26,6 +28,7 @@ export function GcmCustomClimateLegend({
 						id,
 						code,
 						name,
+						mapName: mapNameOverrides.get(id) ?? initialName,
 						displayName: nameOverrides.has(id) ? name : code,
 						color: colorOverrides.get(id) ?? initialColor,
 					}
@@ -33,7 +36,7 @@ export function GcmCustomClimateLegend({
 				.toSorted((left, right) =>
 					left.displayName.localeCompare(right.displayName),
 				)
-				.map(({ id, code, name, displayName, color }) => (
+				.map(({ id, code, name, mapName, displayName, color }) => (
 					<GcmClimateLegendItem
 						key={id}
 						classId={id}
@@ -41,10 +44,12 @@ export function GcmCustomClimateLegend({
 						name={name}
 						color={color}
 						displayName={displayName}
+						mapName={mapName}
 						selected={selectedClass === id}
 						onSelectClass={onSelectClass}
 						onColorChange={onColorChange}
-						onNameChange={onNameChange}
+						onMapNameChange={onMapNameChange}
+						onLegendNameChange={onLegendNameChange}
 					/>
 				))}
 		</div>
