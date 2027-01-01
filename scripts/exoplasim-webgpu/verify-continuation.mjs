@@ -15,7 +15,10 @@ try {
 	const { GCM } = await load("src/model/climate/gcm/index.ts")
 	const { GCM_CONTINUATION: C } = await load("src/model/climate/gcm/continuation/index.ts")
 	const { GCM_ATMOSPHERE: A } = await load("src/model/climate/gcm/atmosphere/index.ts")
+	const { GCM_NAMELIST: N } = await load("src/model/climate/gcm/namelist/index.ts")
 	const original = GCM.DEFAULT_CONFIG
+	assert.throws(() => N.edits({ ...original, rotationPeriodDays: 0 }), /The rotation \/ year cannot be 0 days long/)
+	assert.throws(() => N.edits({ ...original, yearDays: 0 }), /The rotation \/ year cannot be 0 days long/)
 	const proposed = { ...original, layers: 5, truncation: 63, timestepMinutes: 5, radiusEarth: 2, gravityMs2: 5, rotationPeriodDays: 4, yearDays: 500, vegetation: 0, earthSurfaceClimatology: false, fluxWm2: 1500, atmosphere: A.setFixedCo2Ppm({ config: original.atmosphere, co2Ppm: 600 }) }
 	const restricted = C.restrict({ config: proposed, previousConfig: original })
 	for (const key of ["layers", "truncation", "timestepMinutes", "radiusEarth", "gravityMs2", "rotationPeriodDays", "yearDays", "vegetation", "earthSurfaceClimatology"]) assert.equal(restricted[key], original[key], key)
@@ -118,7 +121,11 @@ try {
 	}
 	await page.goto(new URL("gcm", server.resolvedUrls.local[0]).href)
 	const sidebar = page.locator("#gcm-sidebar")
+	for (const label of ["Year length", "Rotation period"])
+		assert.equal(await sidebar.getByRole("slider", { name: label, exact: true }).getAttribute("min"), "0", `${label} standard minimum`)
 	await sidebar.getByRole("button", { name: "Advanced", exact: true }).click()
+	for (const label of ["Year length", "Rotation period"])
+		assert.equal(await sidebar.getByRole("slider", { name: label, exact: true }).getAttribute("min"), "0", `${label} advanced minimum`)
 	for (const engine of ["GPU", "CPU"]) {
 		await sidebar.getByRole("button", { name: engine, exact: true }).click()
 		await page.getByRole("button", { name: "Start", exact: true }).click()

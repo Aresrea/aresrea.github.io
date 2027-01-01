@@ -42,6 +42,8 @@ function flag(value: boolean): string {
 }
 
 function edits(config: GcmConfig): GcmNamelistEdits {
+	if (config.rotationPeriodDays === 0 || config.yearDays === 0)
+		throw new Error("The rotation / year cannot be 0 days long")
 	const atmosphere = GCM_ATMOSPHERE.resolve(config.atmosphere)
 	if (atmosphere.ok === false) throw new Error(atmosphere.message)
 	const { pressureBar, gasConstant, co2Ppm } = atmosphere.values

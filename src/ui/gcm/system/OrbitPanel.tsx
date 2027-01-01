@@ -16,7 +16,7 @@ import { I18N } from "@/ui/i18n"
 
 const NATIVE_PERIAPSE_DEG = 102.7
 const ROTATION_DAYS = GCM_SYSTEM.rotationDaysRange
-const MIN_YEAR_DAYS = 10
+const MIN_YEAR_DAYS = 0
 const MAX_YEAR_DAYS = 720
 const ROTATION_OPTIONS = [
 	{ value: "free", label: "Free rotation" },

@@ -16,11 +16,11 @@ Each settings input has a question-circle icon explaining its meaning, effect on
 | --- | --- | --- | --- |
 | Stellar mass | 1 M☉ | 0.012–10 M☉, logarithmic | Derives `STARBBTEMP` and `GSOL0` from luminosity and the orbit; see [Planet system estimates](planet-system-estimates.md) |
 | Stellar age | 4.6 Gyr | 0.1 Gyr to the end of the main sequence | Same |
-| Year length | 365 Earth days | 10–720 days, steps of 1 | `SIDEREAL_YEAR` and derived `N_DAYS_PER_YEAR`; exactly 365 model days selects the native Gregorian calendar |
+| Year length | 365 Earth days | 0–720 days, steps of 1 | `SIDEREAL_YEAR` and derived `N_DAYS_PER_YEAR`; exactly 365 model days selects the native Gregorian calendar |
 | Eccentricity | 0.0167 | 0–0.8, steps of 0.005 | `ECCEN` in `planet_namelist` |
 | Longitude of periapsis | ExoPlaSim's 102.7° | 0–360°, steps of 0.1° | `MVELP`; written once the slider moves |
 | Rotation | Free rotation | Free rotation / Tidally locked | `NFIXED` in `radmod_namelist`; locking also sets the rotation period to the year and disables the rotation slider |
-| Rotation period | 1 day | 0.25–100 days, steps of 0.25 | `ROTSPD` and the calendar mapping; follows the year length while tidally locked |
+| Rotation period | 1 day | 0–100 days, steps of 0.25 | `ROTSPD` and the calendar mapping; follows the year length while tidally locked |
 | Substellar longitude | 180° east | 0–360°, steps of 1 | `FIXEDLON` in `plasim_namelist` |
 | Show sub-stellar and anti-stellar points | Off | On/off; shown after tidally locked illumination is enabled | Display only; no model setting |
 | Show tropics and polar circles | Off | On/off; shown while tidally locked illumination is off | Display only; no model setting |
@@ -34,6 +34,8 @@ Each settings input has a question-circle icon explaining its meaning, effect on
 | Atmosphere | Native automatic atmosphere | Gas mixture or direct pressure/gas constant; nine partial pressures in bars | `PSURF`, `GASCON`, `CO2`, `NO3`; see [Atmosphere configuration](exoplasim-atmosphere.md) |
 | Storm climatology | Off | On/off, both engines | `NSTORMDIAG` in `hurricane_namelist`; [diagnostics and validation](exoplasim-stormclim.md) |
 | Atmospheric layers | 10 | 5 or 10 | Compiled `NLEV_ATM`; selects the matching model asset |
+
+Zero is available in both Standard and Advanced controls, but a zero-day rotation or year cannot be simulated; starting a run with either value returns “The rotation / year cannot be 0 days long”.
 
 The Star, Orbit & rotation, Planet and Atmosphere sections are illustrated, with larger readout rows than the other panels. Each panel's inputs describe the physical system, and the panel derives the scalars ExoPlaSim reads from them: stellar mass and age give `STARBBTEMP` and `GSOL0`, the year length gives the semi-major axis through Kepler's third law, and planet mass and radius give `GA`.
 

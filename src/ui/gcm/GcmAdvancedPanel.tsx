@@ -69,7 +69,7 @@ const SLIDERS = {
 	},
 	year: {
 		label: "Year length",
-		min: 10,
+		min: 0,
 		max: 720,
 		step: 1,
 		unit: "days",

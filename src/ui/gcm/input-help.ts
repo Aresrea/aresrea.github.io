@@ -47,9 +47,9 @@ const ENGLISH: Record<GcmHelpKey, string> = {
 	eccentricity:
 		"How stretched the orbit is; 0 is a circle. Higher values make the distance to the star, and so the incoming energy, vary more over each orbit.",
 	rotationPeriodDays:
-		"How long one rotation takes, in 24-hour Earth days. Slower rotation weakens the Coriolis effect, which changes winds and large-scale circulation. Tidally locked illumination is a separate setting. A rotation other than one day also changes the model calendar, following ExoPlaSim's convention.",
+		"How long one rotation takes, in 24-hour Earth days. Slower rotation weakens the Coriolis effect, which changes winds and large-scale circulation. Tidally locked illumination is a separate setting. A rotation other than one day also changes the model calendar, following ExoPlaSim's convention. Zero is selectable but cannot be run.",
 	yearDays:
-		"How long one orbit takes, in 24-hour Earth days; this sets how often the seasons repeat. A model year of exactly 365 days uses real months and leap years; any other length uses a 360-day calendar. When rotation isn't one day, ExoPlaSim counts calendar days by rotation, so a model year can contain a different number of days than the value shown here.",
+		"How long one orbit takes, in 24-hour Earth days; this sets how often the seasons repeat. A model year of exactly 365 days uses real months and leap years; any other length uses a 360-day calendar. When rotation isn't one day, ExoPlaSim counts calendar days by rotation, so a model year can contain a different number of days than the value shown here. Zero is selectable but cannot be run.",
 	synchronous:
 		"Keeps the star fixed over one spot, so one side always faces it and the other is always dark. This reshapes temperature, clouds and winds. Rotation is still set separately, and Substellar longitude picks the lit side. The star sits at a latitude equal to the obliquity; in Generic Keplerian mode, a right-ascension correction is also applied.",
 	substellarLongitudeDeg:

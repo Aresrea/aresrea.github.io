@@ -19,7 +19,7 @@ const NATIVE_PERIAPSE_DEG = 102.7
 const UNIVERSAL_GAS_CONSTANT = 8314.46261815324
 const EARTH_WATER_FRACTION = 0.71
 const SEED_PRESSURE_BAR = 1e-6
-const MIN_ROTATION_DAYS = 0.25
+const MIN_ROTATION_DAYS = 0
 const MAX_ROTATION_DAYS = 100
 
 function mass({ config }: { config: GcmConfig }): number {
