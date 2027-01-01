@@ -452,8 +452,9 @@ export const ZH_MESSAGES: I18nMessages = {
 		"以 Gyr（十亿年）表示的恒星年龄。恒星越老越亮，因此同一颗行星随时间接收更多能量。滑块止于主序终结；白矮星和巨星未建模。",
 	"The tilt of the planet's spin axis relative to its orbit. 0° is no tilt. More tilt shifts sunlight between latitudes through the year and strengthens the seasons, especially near the poles.":
 		"行星自转轴相对于轨道的倾角。0° 表示没有倾斜。倾角越大，一年中阳光在纬度间的转移越强，季节也越明显，两极附近尤其如此。",
-	"How stretched the orbit is; 0 is a circle. Higher values make the distance to the star, and so the incoming energy, vary more over each orbit.":
-		"轨道的扁平程度；0 为正圆。数值越大，与恒星的距离以及接收的能量在每一圈中的变化越大。",
+	"Eccentricity must be less than 1.": "偏心率必须小于 1。",
+	"How stretched the orbit is; 0 is a circle. Higher values make the distance to the star, and so the incoming energy, vary more over each orbit. Must be less than 1.":
+		"轨道的扁平程度；0 为正圆。数值越大，与恒星的距离以及接收的能量在每一圈中的变化越大。偏心率必须小于 1。",
 	"How long one rotation takes, in 24-hour Earth days. Slower rotation weakens the Coriolis effect, which changes winds and large-scale circulation. Tidally locked illumination is a separate setting. A rotation other than one day also changes the model calendar, following ExoPlaSim's convention.":
 		"自转一圈所需的时间，以 24 小时的地球日计。自转变慢会削弱科里奥利效应，从而改变风和大尺度环流。潮汐锁定照明是另一项设置。自转不等于一日还会改变模式日历，遵循 ExoPlaSim 的约定。",
 	"How long one orbit takes, in 24-hour Earth days; this sets how often the seasons repeat. A model year of exactly 365 days uses real months and leap years; any other length uses a 360-day calendar. When rotation isn't one day, ExoPlaSim counts calendar days by rotation, so a model year can contain a different number of days than the value shown here.":

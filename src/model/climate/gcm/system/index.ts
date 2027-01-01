@@ -6,6 +6,7 @@ import { PLANET } from "@/model/celestial/planet"
 import { STAR } from "@/model/celestial/star"
 import { GCM_ATMOSPHERE } from "@/model/climate/gcm/atmosphere"
 import type {
+	GcmEccentricityValidationRequest,
 	GcmSystemPeriodEdit,
 	GcmSystemPlanetEdit,
 	GcmSystemStarEdit,
@@ -21,6 +22,17 @@ const EARTH_WATER_FRACTION = 0.71
 const SEED_PRESSURE_BAR = 1e-6
 const MIN_ROTATION_DAYS = 0.25
 const MAX_ROTATION_DAYS = 100
+const MAX_ECCENTRICITY = 1
+
+function eccentricityIsValid({
+	eccentricity,
+}: GcmEccentricityValidationRequest): boolean {
+	return (
+		Number.isFinite(eccentricity) &&
+		eccentricity >= 0 &&
+		eccentricity < MAX_ECCENTRICITY
+	)
+}
 
 function mass({ config }: { config: GcmConfig }): number {
 	return (
@@ -231,6 +243,7 @@ function refresh({ config }: { config: GcmConfig }): GcmConfig {
 export const GCM_SYSTEM = {
 	mass,
 	summary,
+	eccentricityIsValid,
 	withStar,
 	withPeriod,
 	withPlanet,

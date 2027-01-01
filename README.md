@@ -70,7 +70,7 @@ The script receives an `input` object containing `width`, `height`, `yearDays`, 
 ```js
 const classes = new Uint32Array(input.width * input.height);
 const legend = [
-  { id: 0, code: "cold", name: "Cold", color: [0.2, 0.5, 0.9] },
+  { id: 0, code: "cold", name: "Cold", mapName: "Cold climate", color: [0.2, 0.5, 0.9] },
   { id: 1, code: "warm", name: "Warm", color: [0.9, 0.4, 0.2] },
 ];
 let reportedProgress = 0;
@@ -89,7 +89,7 @@ for (let cell = 0; cell < classes.length; cell++) {
 return { classes, legend };
 ```
 
-JavaScript files contain the body of an async function and receive `reportProgress(percent)` as a second argument. Python files should define `classify(input)` and can call `report_progress(percent)` inside it; progress is a percentage from 0 to 100. Reporting is optional, but the percentage indicator only advances during script execution when the script reports progress. There is no script time limit; a running script can be cancelled by switching away from the custom map or changing its input. Python files return the same structure; for example, use `return {"classes": [0] * (input["width"] * input["height"]), "legend": [{"id": 0, "code": "all", "name": "All cells", "color": [0.4, 0.6, 0.8]}]}`. Colors are RGB triples with channels between 0 and 1.
+JavaScript files contain the body of an async function and receive `reportProgress(percent)` as a second argument. Python files should define `classify(input)` and can call `report_progress(percent)` inside it; progress is a percentage from 0 to 100. Reporting is optional, but the percentage indicator only advances during script execution when the script reports progress. There is no script time limit; a running script can be cancelled by switching away from the custom map or changing its input. Python files return the same structure; for example, use `return {"classes": [0] * (input["width"] * input["height"]), "legend": [{"id": 0, "code": "all", "name": "All cells", "color": [0.4, 0.6, 0.8]}]}`. Colors are RGB triples with channels between 0 and 1. Legend entries may also include `mapName` to provide a separate name above the map; if omitted, the map uses `name`. Editing either name in the UI is included when downloading the current script.
 
 ## Development
 

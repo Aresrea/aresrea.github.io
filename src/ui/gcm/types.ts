@@ -451,7 +451,8 @@ export interface GcmCustomClimateScriptDownload {
 	script: GcmCustomClimateScript
 	legend: ReadonlyArray<GcmCustomClimateLegendEntry>
 	colorOverrides: ReadonlyMap<number, RgbColor>
-	nameOverrides: ReadonlyMap<number, string>
+	mapNameOverrides: ReadonlyMap<number, string>
+	legendNameOverrides: ReadonlyMap<number, string>
 }
 
 // Chromium's non-standard heap report; other browsers leave it undefined.
@@ -549,9 +550,11 @@ export interface GcmClimateLegendProps {
 	selectedClass: number | null
 	colorOverrides: ReadonlyMap<number, RgbColor>
 	nameOverrides: ReadonlyMap<number, string>
+	mapNameOverrides: ReadonlyMap<number, string>
 	onSelectClass: (selection: GcmClimateClassSelection) => void
 	onColorChange: (change: GcmClimateColorChange) => void
-	onNameChange: (change: GcmClimateNameChange) => void
+	onMapNameChange: (change: GcmClimateNameChange) => void
+	onLegendNameChange: (change: GcmClimateNameChange) => void
 }
 
 export interface GcmClimateLegendItemProps {
@@ -560,10 +563,12 @@ export interface GcmClimateLegendItemProps {
 	name: string
 	color: RgbColor
 	displayName: string
+	mapName: string
 	selected: boolean
 	onSelectClass: (selection: GcmClimateClassSelection) => void
 	onColorChange: (change: GcmClimateColorChange) => void
-	onNameChange: (change: GcmClimateNameChange) => void
+	onMapNameChange: (change: GcmClimateNameChange) => void
+	onLegendNameChange: (change: GcmClimateNameChange) => void
 }
 
 export interface GcmCustomClimateLegendProps {
@@ -572,7 +577,9 @@ export interface GcmCustomClimateLegendProps {
 	selectedClass: number | null
 	colorOverrides: ReadonlyMap<number, RgbColor>
 	nameOverrides: ReadonlyMap<number, string>
+	mapNameOverrides: ReadonlyMap<number, string>
 	onSelectClass: (selection: GcmClimateClassSelection) => void
 	onColorChange: (change: GcmClimateColorChange) => void
-	onNameChange: (change: GcmClimateNameChange) => void
+	onMapNameChange: (change: GcmClimateNameChange) => void
+	onLegendNameChange: (change: GcmClimateNameChange) => void
 }

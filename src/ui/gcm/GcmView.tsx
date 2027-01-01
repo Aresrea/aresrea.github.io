@@ -7,6 +7,7 @@ import { GCM_DOWNSCALE } from "@/model/climate/gcm/downscale"
 import { GCM_FIELDS } from "@/model/climate/gcm/fields"
 import type { GcmLevel, GcmMapMode } from "@/model/climate/gcm/fields/types"
 import { GCM_GRID } from "@/model/climate/gcm/grid"
+import { GCM_SYSTEM } from "@/model/climate/gcm/system"
 import { GCM_TERRAIN } from "@/model/climate/gcm/terrain"
 import { GCM_TERRAIN_ORIENTATION } from "@/model/climate/gcm/terrain/orientation"
 import type { RgbColor } from "@/model/shared/color/color-palettes/types"
@@ -94,6 +95,9 @@ function statusText(message: string): string {
 
 export function GcmView() {
 	const gcm = useGcmRun()
+	const eccentricityValid = GCM_SYSTEM.eccentricityIsValid({
+		eccentricity: gcm.config.eccentricity,
+	})
 	const [requestedView, setView] = useState<GcmViewMode>("airTemperature")
 	const supportedView: GcmViewMode =
 		(!gcm.config.stormclim && GCM_FIELDS.stormMode(requestedView)) ||
@@ -136,6 +140,9 @@ export function GcmView() {
 	const [climateNameOverrides, setClimateNameOverrides] = useState<
 		ReadonlyMap<number, string>
 	>(() => new Map())
+	const [climateMapNameOverrides, setClimateMapNameOverrides] = useState<
+		ReadonlyMap<number, string>
+	>(() => new Map())
 	const [customScript, setCustomScript] =
 		useState<GcmCustomClimateScript | null>(null)
 	const [customScriptError, setCustomScriptError] = useState<string | null>(
@@ -154,12 +161,20 @@ export function GcmView() {
 			setClimateNameOverrides((current) => new Map(current).set(classId, name)),
 		[],
 	)
+	const changeClimateMapName = useCallback(
+		({ classId, name }: GcmClimateNameChange) =>
+			setClimateMapNameOverrides((current) =>
+				new Map(current).set(classId, name),
+			),
+		[],
+	)
 	const changeView = useCallback(
 		(nextView: GcmViewMode) => {
 			if (nextView !== view) {
 				setSelectedClimateClass(null)
 				setClimateColorOverrides(new Map())
 				setClimateNameOverrides(new Map())
+				setClimateMapNameOverrides(new Map())
 			}
 			setView(nextView)
 		},
@@ -289,11 +304,11 @@ export function GcmView() {
 	const selectedClimateName =
 		selectedClimateClass === null
 			? null
-			: (climateNameOverrides.get(selectedClimateClass) ??
+			: (climateMapNameOverrides.get(selectedClimateClass) ??
 				(view === "customClimate"
 					? customClimate.result?.legend.find(
 							({ id }) => id === selectedClimateClass,
-						)?.name
+						)?.mapName
 					: climateDefinition.name(selectedClimateClass)) ??
 				null)
 	const layer = useMemo<GcmMapLayer | null>(() => {
@@ -661,7 +676,7 @@ export function GcmView() {
 						/>
 						<p className={uiTokens.field.note}>
 							{I18N.t(
-								"input.yearDays is the model year length in days. Inputs include monthly [month][cell] air and surface temperature averages, minimum/maximum temperatures, precipitation, actual evapotranspiration, snow depth, absorbed and net surface radiation, relative humidity, pressure, wind speed, soil temperature, and vegetation density. Units and the full field list are documented in the README. Check soilTemperatureAvailable before using soilTemperatureMonthly; old model assets do not publish that field. Monthly values are interpolated first. Snow is converted to ice cover at 10% per cm: ocean cover uses the greater of sea ice and snow-equivalent cover; land cover uses snow-equivalent cover. Return { classes, legend }; classes has one ID from 0 to 4,294,967,295 per cell, and legend entries have { id, code, name, color: [r, g, b] } with color channels from 0 to 1. JavaScript receives reportProgress(percent); Python can call report_progress(percent). Scripts run in a browser worker and can make network requests. Only use scripts you trust.",
+								"input.yearDays is the model year length in days. Inputs include monthly [month][cell] air and surface temperature averages, minimum/maximum temperatures, precipitation, actual evapotranspiration, snow depth, absorbed and net surface radiation, relative humidity, pressure, wind speed, soil temperature, and vegetation density. Units and the full field list are documented in the README. Check soilTemperatureAvailable before using soilTemperatureMonthly; old model assets do not publish that field. Monthly values are interpolated first. Snow is converted to ice cover at 10% per cm: ocean cover uses the greater of sea ice and snow-equivalent cover; land cover uses snow-equivalent cover. Return { classes, legend }; classes has one ID from 0 to 4,294,967,295 per cell, and legend entries have { id, code, name, mapName, color: [r, g, b] } with color channels from 0 to 1. mapName is optional and defaults to name. JavaScript receives reportProgress(percent); Python can call report_progress(percent). Scripts run in a browser worker and can make network requests. Only use scripts you trust.",
 							)}
 						</p>
 						{!downscaled && (
@@ -682,7 +697,8 @@ export function GcmView() {
 											script: customScript,
 											legend: customClimate.result?.legend ?? [],
 											colorOverrides: climateColorOverrides,
-											nameOverrides: climateNameOverrides,
+											mapNameOverrides: climateMapNameOverrides,
+											legendNameOverrides: climateNameOverrides,
 										})
 									}
 								>
@@ -795,9 +811,11 @@ export function GcmView() {
 						selectedClass={selectedClimateClass}
 						colorOverrides={climateColorOverrides}
 						nameOverrides={climateNameOverrides}
+						mapNameOverrides={climateMapNameOverrides}
 						onSelectClass={selectClimateClass}
 						onColorChange={changeClimateColor}
-						onNameChange={changeClimateName}
+						onMapNameChange={changeClimateMapName}
+						onLegendNameChange={changeClimateName}
 					/>
 				) : climateView && climate ? (
 					<GcmClimateLegend
@@ -806,9 +824,11 @@ export function GcmView() {
 						selectedClass={selectedClimateClass}
 						colorOverrides={climateColorOverrides}
 						nameOverrides={climateNameOverrides}
+						mapNameOverrides={climateMapNameOverrides}
 						onSelectClass={selectClimateClass}
 						onColorChange={changeClimateColor}
-						onNameChange={changeClimateName}
+						onMapNameChange={changeClimateMapName}
+						onLegendNameChange={changeClimateName}
 					/>
 				) : (
 					<ContinuousLegend
@@ -868,14 +888,20 @@ export function GcmView() {
 					<div className="flex flex-wrap gap-2">
 						{active ? (
 							status === "paused" ? (
-								<Button onClick={gcm.resume}>{I18N.t("Resume")}</Button>
+								<Button onClick={gcm.resume} disabled={!eccentricityValid}>
+									{I18N.t("Resume")}
+								</Button>
 							) : (
 								<Button onClick={gcm.pause} disabled={status !== "running"}>
 									{I18N.t("Pause")}
 								</Button>
 							)
 						) : (
-							<Button selected onClick={() => void gcm.start()}>
+							<Button
+								selected
+								onClick={() => void gcm.start()}
+								disabled={!eccentricityValid}
+							>
 								{I18N.t("Start")}
 							</Button>
 						)}

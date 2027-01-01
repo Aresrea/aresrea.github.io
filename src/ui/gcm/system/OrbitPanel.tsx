@@ -65,12 +65,19 @@ export function OrbitPanel({
 				value={config.eccentricity}
 				display={formatWithUnit(config.eccentricity, "", 3)}
 				min={0}
-				max={0.8}
+				max={1}
 				step={0.005}
 				scale="linear"
 				disabled={disabled}
 				onChange={(eccentricity) => onChange({ ...config, eccentricity })}
 			/>
+			{!GCM_SYSTEM.eccentricityIsValid({
+				eccentricity: config.eccentricity,
+			}) && (
+				<p role="alert" className={uiTokens.field.note}>
+					{I18N.t("Eccentricity must be less than 1.")}
+				</p>
+			)}
 			<SystemSlider
 				label={I18N.t("Longitude of periapsis")}
 				help={GCM_INPUT_HELP.periapseLongitudeDeg}

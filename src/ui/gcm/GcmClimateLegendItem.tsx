@@ -12,13 +12,17 @@ export function GcmClimateLegendItem({
 	name,
 	color,
 	displayName,
+	mapName,
 	selected,
 	onSelectClass,
 	onColorChange,
-	onNameChange,
+	onMapNameChange,
+	onLegendNameChange,
 }: GcmClimateLegendItemProps) {
-	const [draftName, setDraftName] = useState(name)
-	useEffect(() => setDraftName(name), [name])
+	const [draftMapName, setDraftMapName] = useState(mapName)
+	const [draftLegendName, setDraftLegendName] = useState(name)
+	useEffect(() => setDraftMapName(mapName), [mapName])
+	useEffect(() => setDraftLegendName(name), [name])
 	const label = I18N.t("Highlight {climate} and change its color", {
 		climate: name,
 	})
@@ -41,25 +45,56 @@ export function GcmClimateLegendItem({
 			</button>
 			{selected && (
 				<>
-					<input
-						type="text"
-						aria-label={I18N.t("Displayed name for {climate}", {
-							climate: code,
-						})}
-						title={I18N.t("Edit climate name")}
-						className={cx(
-							"w-28 border px-1 py-0.5",
-							uiTokens.radius.sm,
-							uiTokens.border.default,
-							uiTokens.type.valueSm,
-						)}
-						value={draftName}
-						onChange={(event) => {
-							const nextName = event.currentTarget.value
-							setDraftName(nextName)
-							if (nextName.trim()) onNameChange({ classId, name: nextName })
-						}}
-					/>
+					<label className="inline-flex items-center gap-1">
+						<span className={cx(uiTokens.type.valueSm, uiTokens.text.muted)}>
+							{I18N.t("Above map")}
+						</span>
+						<input
+							type="text"
+							aria-label={I18N.t("Name above map for {climate}", {
+								climate: code,
+							})}
+							title={I18N.t("Edit name above map")}
+							className={cx(
+								"w-28 border px-1 py-0.5",
+								uiTokens.radius.sm,
+								uiTokens.border.default,
+								uiTokens.type.valueSm,
+							)}
+							value={draftMapName}
+							onChange={(event) => {
+								const nextName = event.currentTarget.value
+								setDraftMapName(nextName)
+								if (nextName.trim())
+									onMapNameChange({ classId, name: nextName })
+							}}
+						/>
+					</label>
+					<label className="inline-flex items-center gap-1">
+						<span className={cx(uiTokens.type.valueSm, uiTokens.text.muted)}>
+							{I18N.t("Below map")}
+						</span>
+						<input
+							type="text"
+							aria-label={I18N.t("Name below map for {climate}", {
+								climate: code,
+							})}
+							title={I18N.t("Edit name below map")}
+							className={cx(
+								"w-28 border px-1 py-0.5",
+								uiTokens.radius.sm,
+								uiTokens.border.default,
+								uiTokens.type.valueSm,
+							)}
+							value={draftLegendName}
+							onChange={(event) => {
+								const nextName = event.currentTarget.value
+								setDraftLegendName(nextName)
+								if (nextName.trim())
+									onLegendNameChange({ classId, name: nextName })
+							}}
+						/>
+					</label>
 					<input
 						type="color"
 						aria-label={I18N.t("Change color for {climate}", { climate: name })}
