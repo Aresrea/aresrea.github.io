@@ -20,6 +20,7 @@
 
       subroutine gcm_publish_step
       use pumamod
+      use landmod, only: dsoilt
       use gcmwindow
       use vegmod, only: dlai, dnpp
       use radmod, only: gmu0
@@ -44,7 +45,7 @@
          integer(c_int), dimension(*) :: kdate
          end subroutine gcm_publish
       end interface
-      integer, parameter :: NSURFACE = 51
+      integer, parameter :: NSURFACE = 52
       integer, parameter :: NFIELDS = NSURFACE + 5*NLEV
       real, parameter :: SLP_LAPSE = 0.0065, SLP_COLD = 255.0
       real, parameter :: GEOPOT_TOL = 1.0e-4, TEMP_TOL = 1.0e-6
@@ -147,6 +148,7 @@
       zl(:,49) = vrmpi(:)
       zl(:,50) = gpi(:)
       zl(:,51) = shear(:)
+      zl(:,52) = dsoilt(:,1)
       do jlevel=1,NLEV
          jfield = NSURFACE + 5*(jlevel-1)
          zl(:,jfield+1) = dt(:,jlevel)

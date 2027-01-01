@@ -78,6 +78,11 @@ export interface GcmClimateColorChange {
 	color: RgbColor
 }
 
+export interface GcmClimateNameChange {
+	classId: number
+	name: string
+}
+
 export interface GcmClimatePaintOptions {
 	selectedClass: number | null
 	colorOverrides: ReadonlyMap<number, RgbColor>
@@ -446,6 +451,7 @@ export interface GcmCustomClimateScriptDownload {
 	script: GcmCustomClimateScript
 	legend: ReadonlyArray<GcmCustomClimateLegendEntry>
 	colorOverrides: ReadonlyMap<number, RgbColor>
+	nameOverrides: ReadonlyMap<number, string>
 }
 
 // Chromium's non-standard heap report; other browsers leave it undefined.
@@ -542,8 +548,10 @@ export interface GcmClimateLegendProps {
 	scheme: GcmClimateScheme
 	selectedClass: number | null
 	colorOverrides: ReadonlyMap<number, RgbColor>
+	nameOverrides: ReadonlyMap<number, string>
 	onSelectClass: (selection: GcmClimateClassSelection) => void
 	onColorChange: (change: GcmClimateColorChange) => void
+	onNameChange: (change: GcmClimateNameChange) => void
 }
 
 export interface GcmClimateLegendItemProps {
@@ -551,9 +559,11 @@ export interface GcmClimateLegendItemProps {
 	code: string
 	name: string
 	color: RgbColor
+	displayName: string
 	selected: boolean
 	onSelectClass: (selection: GcmClimateClassSelection) => void
 	onColorChange: (change: GcmClimateColorChange) => void
+	onNameChange: (change: GcmClimateNameChange) => void
 }
 
 export interface GcmCustomClimateLegendProps {
@@ -561,6 +571,8 @@ export interface GcmCustomClimateLegendProps {
 	legend: ReadonlyArray<GcmCustomClimateLegendEntry>
 	selectedClass: number | null
 	colorOverrides: ReadonlyMap<number, RgbColor>
+	nameOverrides: ReadonlyMap<number, string>
 	onSelectClass: (selection: GcmClimateClassSelection) => void
 	onColorChange: (change: GcmClimateColorChange) => void
+	onNameChange: (change: GcmClimateNameChange) => void
 }

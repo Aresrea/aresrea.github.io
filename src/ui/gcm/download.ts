@@ -26,14 +26,18 @@ function customClimateScript({
 	script,
 	legend,
 	colorOverrides,
+	nameOverrides,
 }: GcmCustomClimateScriptDownload) {
-	const colors = legend.flatMap((entry) => {
+	const edits = legend.flatMap((entry) => {
 		const color = colorOverrides.get(entry.id)
-		return color ? [[entry.code, color] as const] : []
+		const name = nameOverrides.get(entry.id)
+		return color || name
+			? [[entry.code, { color: color ?? null, name: name ?? null }] as const]
+			: []
 	})
 	let source = script.source
-	if (colors.length > 0) {
-		const encodedColors = JSON.stringify(colors)
+	if (edits.length > 0) {
+		const encodedEdits = JSON.stringify(edits)
 		source =
 			script.language === "javascript"
 				? [
@@ -41,10 +45,11 @@ function customClimateScript({
 						script.source,
 						"}",
 						"const __climateResult = await __originalClimateScript()",
-						`const __climateColors = new Map(${encodedColors})`,
+						`const __climateEdits = new Map(${encodedEdits})`,
 						"for (const __entry of __climateResult.legend) {",
-						"  const __color = __climateColors.get(__entry.code)",
-						"  if (__color) __entry.color = __color",
+						"  const __edit = __climateEdits.get(__entry.code)",
+						"  if (__edit?.color) __entry.color = __edit.color",
+						"  if (__edit?.name !== null && __edit?.name !== undefined) __entry.name = __edit.name",
 						"}",
 						"return __climateResult",
 					].join("\n")
@@ -54,10 +59,13 @@ function customClimateScript({
 						"_original_climate_classifier = classify",
 						"def classify(input):",
 						"    result = _original_climate_classifier(input)",
-						`    colors = ${JSON.stringify(Object.fromEntries(colors))}`,
+						`    edits = ${JSON.stringify(Object.fromEntries(edits))}`,
 						"    for entry in result['legend']:",
-						"        if entry['code'] in colors:",
-						"            entry['color'] = colors[entry['code']]",
+						"        edit = edits.get(entry['code'])",
+						"        if edit is not None and edit['color'] is not None:",
+						"            entry['color'] = edit['color']",
+						"        if edit is not None and edit['name'] is not None:",
+						"            entry['name'] = edit['name']",
 						"    return result",
 					].join("\n")
 	}

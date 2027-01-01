@@ -41,6 +41,7 @@ import { GCM_TARGETING_VIEW } from "@/ui/gcm/targeting-view"
 import type {
 	GcmClimateClassSelection,
 	GcmClimateColorChange,
+	GcmClimateNameChange,
 	GcmMapDetail,
 	GcmMapLayer,
 	GcmPeriod,
@@ -132,6 +133,9 @@ export function GcmView() {
 	const [climateColorOverrides, setClimateColorOverrides] = useState<
 		ReadonlyMap<number, RgbColor>
 	>(() => new Map())
+	const [climateNameOverrides, setClimateNameOverrides] = useState<
+		ReadonlyMap<number, string>
+	>(() => new Map())
 	const [customScript, setCustomScript] =
 		useState<GcmCustomClimateScript | null>(null)
 	const [customScriptError, setCustomScriptError] = useState<string | null>(
@@ -145,11 +149,17 @@ export function GcmView() {
 			),
 		[],
 	)
+	const changeClimateName = useCallback(
+		({ classId, name }: GcmClimateNameChange) =>
+			setClimateNameOverrides((current) => new Map(current).set(classId, name)),
+		[],
+	)
 	const changeView = useCallback(
 		(nextView: GcmViewMode) => {
 			if (nextView !== view) {
 				setSelectedClimateClass(null)
 				setClimateColorOverrides(new Map())
+				setClimateNameOverrides(new Map())
 			}
 			setView(nextView)
 		},
@@ -276,6 +286,16 @@ export function GcmView() {
 		downscale: downscaled || null,
 		script: customScript,
 	})
+	const selectedClimateName =
+		selectedClimateClass === null
+			? null
+			: (climateNameOverrides.get(selectedClimateClass) ??
+				(view === "customClimate"
+					? customClimate.result?.legend.find(
+							({ id }) => id === selectedClimateClass,
+						)?.name
+					: climateDefinition.name(selectedClimateClass)) ??
+				null)
 	const layer = useMemo<GcmMapLayer | null>(() => {
 		if (terrainView)
 			return gcm.displayTerrain
@@ -460,6 +480,13 @@ export function GcmView() {
 										? I18N.t("Terrain elevation")
 										: selection.label}
 						</div>
+						{selectedClimateName && (
+							<div className={cx(uiTokens.type.valueSm, uiTokens.text.muted)}>
+								{I18N.t("Selected climate: {name}", {
+									name: selectedClimateName,
+								})}
+							</div>
+						)}
 						<GcmHoverReadout
 							point={hover}
 							readLayer={readLayer}
@@ -600,6 +627,7 @@ export function GcmView() {
 								setCustomScript(null)
 								setSelectedClimateClass(null)
 								setClimateColorOverrides(new Map())
+								setClimateNameOverrides(new Map())
 								const extension = file.name.toLowerCase().split(".").pop()
 								if (file.size > CLIMATE_SCRIPT_MAX_BYTES) {
 									setCustomScriptError(
@@ -633,7 +661,7 @@ export function GcmView() {
 						/>
 						<p className={uiTokens.field.note}>
 							{I18N.t(
-								"Input has isOcean[cell], temperatureMonthly[month][cell], minT[month][cell], maxT[month][cell] in °C, precipitationMonthly[month][cell] in mm/month, srad[month][cell] in W/m², and minOceanIce[cell]/maxOceanIce[cell] in percent. Monthly data are interpolated first. Return { classes, legend }; classes has one ID from 0 to 4,294,967,295 per cell, and legend entries have { id, code, name, color: [r, g, b] } with color channels from 0 to 1. JavaScript receives reportProgress(percent); Python can call report_progress(percent). Scripts run in a browser worker and can make network requests. Only use scripts you trust.",
+								"input.yearDays is the model year length in days. Inputs include monthly [month][cell] air and surface temperature averages, minimum/maximum temperatures, precipitation, actual evapotranspiration, snow depth, absorbed and net surface radiation, relative humidity, pressure, wind speed, soil temperature, and vegetation density. Units and the full field list are documented in the README. Check soilTemperatureAvailable before using soilTemperatureMonthly; old model assets do not publish that field. Monthly values are interpolated first. Snow is converted to ice cover at 10% per cm: ocean cover uses the greater of sea ice and snow-equivalent cover; land cover uses snow-equivalent cover. Return { classes, legend }; classes has one ID from 0 to 4,294,967,295 per cell, and legend entries have { id, code, name, color: [r, g, b] } with color channels from 0 to 1. JavaScript receives reportProgress(percent); Python can call report_progress(percent). Scripts run in a browser worker and can make network requests. Only use scripts you trust.",
 							)}
 						</p>
 						{!downscaled && (
@@ -654,6 +682,7 @@ export function GcmView() {
 											script: customScript,
 											legend: customClimate.result?.legend ?? [],
 											colorOverrides: climateColorOverrides,
+											nameOverrides: climateNameOverrides,
 										})
 									}
 								>
@@ -765,8 +794,10 @@ export function GcmView() {
 						legend={customClimate.result?.legend ?? []}
 						selectedClass={selectedClimateClass}
 						colorOverrides={climateColorOverrides}
+						nameOverrides={climateNameOverrides}
 						onSelectClass={selectClimateClass}
 						onColorChange={changeClimateColor}
+						onNameChange={changeClimateName}
 					/>
 				) : climateView && climate ? (
 					<GcmClimateLegend
@@ -774,8 +805,10 @@ export function GcmView() {
 						scheme={scheme}
 						selectedClass={selectedClimateClass}
 						colorOverrides={climateColorOverrides}
+						nameOverrides={climateNameOverrides}
 						onSelectClass={selectClimateClass}
 						onColorChange={changeClimateColor}
+						onNameChange={changeClimateName}
 					/>
 				) : (
 					<ContinuousLegend

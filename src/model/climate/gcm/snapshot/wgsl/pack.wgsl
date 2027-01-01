@@ -101,7 +101,8 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
 	put(48u, h, state[VRMPI + h]);
 	put(49u, h, state[GPI + h]);
 	put(50u, h, state[SHEAR + h]);
+	put(51u, h, state[at(DSOILT, 0u, h)]);
 	let lowest = NLEV - 1u;
 	let qsat = saturation_divided(state[at(DT, lowest, h)], state[DP + h] * SIGMA);
-	put(51u + 5u * lowest + 3u, h, max(0.0, state[at(DQ, lowest, h)]) / max(1.17549435e-38, qsat));
+	put(52u + 5u * lowest + 3u, h, max(0.0, state[at(DQ, lowest, h)]) / max(1.17549435e-38, qsat));
 }

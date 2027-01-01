@@ -122,6 +122,7 @@ const ORDER: ReadonlyArray<GcmFieldId> = [
 	"netPrimaryProduction",
 	"solarZenithCosine",
 	...STORM_MODES.map(({ mode }) => mode),
+	"soilTemperature",
 	...LEVELS.flatMap((level): GcmFieldId[] => [
 		`layerTemperature${level}`,
 		`layerWindU${level}`,
@@ -417,25 +418,46 @@ function fieldCount(layers: GcmLayerCount): number {
 	return ORDER.length - 5 * (10 - layers)
 }
 
+function snapshotFieldCount(snapshot: GcmSnapshot): number {
+	const current = fieldCount(snapshot.layers)
+	if (snapshot.values.length % current === 0) return current
+	const previous = current - 1
+	if (snapshot.values.length % previous === 0) return previous
+	throw new Error("GCM snapshot field count does not match the model grid")
+}
+
 function levels(layers: GcmLayerCount): ReadonlyArray<GcmLevel> {
 	return LEVELS.slice(0, layers)
 }
 
 function grid(snapshot: GcmSnapshot): GcmGrid {
 	return GCM_GRID.forPoints(
-		snapshot.values.length / fieldCount(snapshot.layers),
+		snapshot.values.length / snapshotFieldCount(snapshot),
 	)
 }
 
 function field({ snapshot, field: id }: GcmFieldRequest): Float32Array {
-	const { points } = grid(snapshot)
+	const points = grid(snapshot).points
 	const index = ORDER.indexOf(id)
-	if (index < 0 || index >= fieldCount(snapshot.layers))
+	const count = snapshotFieldCount(snapshot)
+	if (
+		index < 0 ||
+		index >= count ||
+		(id === "soilTemperature" && count < fieldCount(snapshot.layers))
+	)
 		throw new Error(
 			`Field ${id} is unavailable with ${snapshot.layers} atmospheric layers`,
 		)
-	const start = index * points
+	const soilIndex = ORDER.indexOf("soilTemperature")
+	const offset =
+		count < fieldCount(snapshot.layers) && index > soilIndex ? index - 1 : index
+	const start = offset * points
 	return snapshot.values.subarray(start, start + points)
+}
+
+function hasField({ snapshot, field: id }: GcmFieldRequest): boolean {
+	if (id !== "soilTemperature") return ORDER.includes(id)
+	return snapshotFieldCount(snapshot) === fieldCount(snapshot.layers)
 }
 
 function mapScaled({ values, scale, offset }: GcmScaling): Float32Array {
@@ -579,6 +601,7 @@ export const GCM_FIELDS = {
 		return MODES.find((entry) => entry.mode === mode) as GcmModeDefinition
 	},
 	field,
+	hasField,
 	values,
 	vectors,
 }

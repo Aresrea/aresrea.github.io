@@ -42,7 +42,8 @@ function abortOtherRanks() {
 }
 
 function publish(fields: ExoplasimPublishedFields) {
-	if (fields.fields !== GCM_FIELDS.fieldCount(loadedLayers)) {
+	const currentFields = GCM_FIELDS.fieldCount(loadedLayers)
+	if (fields.fields !== currentFields && fields.fields !== currentFields - 1) {
 		throw new Error(
 			"GCM snapshot layout mismatch; reload the rebuilt model assets",
 		)
